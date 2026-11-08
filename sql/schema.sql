@@ -474,15 +474,20 @@ CREATE TRIGGER trg_predictions_no_update
     BEFORE UPDATE OR DELETE ON predictions
     FOR EACH ROW EXECUTE FUNCTION forbid_prediction_mutation();
 
-CREATE OR REPLACE FUNCTION enforce_pre_kickoff() RETURNS trigger AS $$
+-- Production's definition pins search_path and qualifies the table (a bare `matches` fails under any
+-- session whose search_path is not futbol). Found 2026-11-08: schema.sql had the unpinned version.
+CREATE OR REPLACE FUNCTION enforce_pre_kickoff() RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'futbol', 'pg_temp'
+AS $$
 DECLARE ko TIMESTAMPTZ;
 BEGIN
-    SELECT kickoff_utc INTO ko FROM matches WHERE match_id = NEW.match_id;
+    SELECT kickoff_utc INTO ko FROM futbol.matches WHERE match_id = NEW.match_id;
     IF NEW.locked_at >= ko THEN
         RAISE EXCEPTION 'prediction locked after kickoff (% >= %)', NEW.locked_at, ko;
     END IF;
     RETURN NEW;
-END $$ LANGUAGE plpgsql;
+END $$;
 
 CREATE TRIGGER trg_predictions_pre_kickoff
     BEFORE INSERT ON predictions
@@ -630,12 +635,12 @@ DECLARE
 BEGIN
     IF NEW.event_type = 'PROMOTED' THEN
         SELECT event_id, event_type INTO last_state_id, last_state_type
-        FROM model_governance_events
+        FROM futbol.model_governance_events
         WHERE league = NEW.league AND market = NEW.market
           AND event_type IN ('CHAMPION_ASSIGNED', 'PROMOTED', 'RELEGATED', 'SUSPENDED')
         ORDER BY event_id DESC LIMIT 1;
         IF last_state_type IN ('RELEGATED', 'SUSPENDED') THEN
-            SELECT max(event_id) INTO last_root_cause FROM model_governance_events
+            SELECT max(event_id) INTO last_root_cause FROM futbol.model_governance_events
             WHERE league = NEW.league AND market = NEW.market AND event_type = 'ROOT_CAUSE_APPROVED';
             IF last_root_cause IS NULL OR last_root_cause < last_state_id THEN
                 RAISE EXCEPTION 'promotion after a failure needs an approved root cause recorded after the failure';
@@ -672,6 +677,69 @@ WHERE r.event_type = 'CHALLENGER_REGISTERED'
       SELECT 1 FROM model_governance_events x
       WHERE x.league = r.league AND x.market = r.market AND x.model_version_id = r.model_version_id
         AND x.event_type IN ('CHALLENGER_RETIRED', 'PROMOTED') AND x.event_id > r.event_id);
+
+-- Shadow (challenger) predictions in their own tables. See sql/migrations/0047_shadow_predictions.sql.
+CREATE TABLE IF NOT EXISTS shadow_predictions (
+    shadow_prediction_id BIGSERIAL PRIMARY KEY,
+    match_id             INT NOT NULL REFERENCES matches(match_id),
+    model_version_id     INT NOT NULL REFERENCES model_versions(model_version_id),
+    market               TEXT NOT NULL,
+    subject_team_id      INT REFERENCES teams(team_id),
+    subject_player_id    INT REFERENCES players(player_id),
+    side                 TEXT,
+    line                 NUMERIC(6,2),
+    probability          NUMERIC(6,5) NOT NULL CHECK (probability > 0 AND probability < 1),
+    created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    locked_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
+    context              JSONB
+);
+CREATE UNIQUE INDEX IF NOT EXISTS shadow_predictions_natural_key ON shadow_predictions
+    (match_id, model_version_id, market, COALESCE(subject_team_id, '-1'::integer),
+     COALESCE(subject_player_id, '-1'::integer), COALESCE(side, ''::text), COALESCE(line, '-9999'::integer::numeric));
+CREATE INDEX IF NOT EXISTS idx_shadow_predictions_version ON shadow_predictions (model_version_id);
+
+CREATE TABLE IF NOT EXISTS shadow_prediction_grades (
+    shadow_prediction_id BIGINT PRIMARY KEY REFERENCES shadow_predictions(shadow_prediction_id),
+    outcome              TEXT NOT NULL CHECK (outcome IN ('hit', 'miss', 'void')),
+    actual_value         NUMERIC(8,3),
+    graded_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
+    grader_version       TEXT NOT NULL,
+    void_reason          TEXT,
+    CONSTRAINT shadow_grades_void_reason_only_when_void CHECK (void_reason IS NULL OR outcome = 'void')
+);
+
+CREATE OR REPLACE FUNCTION forbid_shadow_mutation() RETURNS trigger AS $$
+BEGIN
+    RAISE EXCEPTION 'shadow predictions and grades are immutable (ledger integrity)';
+END $$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION check_shadow_prediction() RETURNS trigger
+SET search_path TO futbol, pg_temp AS $$
+DECLARE ko TIMESTAMPTZ; lg TEXT;
+BEGIN
+    SELECT m.kickoff_utc, l.code INTO ko, lg
+    FROM matches m JOIN seasons s USING (season_id) JOIN leagues l USING (league_id)
+    WHERE m.match_id = NEW.match_id;
+    IF NEW.locked_at >= ko THEN
+        RAISE EXCEPTION 'shadow prediction locked after kickoff (% >= %)', NEW.locked_at, ko;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM v_cohort_shadows c
+                   WHERE c.league = lg AND c.market = NEW.market AND c.model_version_id = NEW.model_version_id) THEN
+        RAISE EXCEPTION 'model version % is not a registered challenger for % / %', NEW.model_version_id, lg, NEW.market;
+    END IF;
+    RETURN NEW;
+END $$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_shadow_predictions_no_update ON shadow_predictions;
+CREATE TRIGGER trg_shadow_predictions_no_update BEFORE UPDATE OR DELETE ON shadow_predictions
+    FOR EACH ROW EXECUTE FUNCTION forbid_shadow_mutation();
+DROP TRIGGER IF EXISTS trg_shadow_predictions_rules ON shadow_predictions;
+CREATE TRIGGER trg_shadow_predictions_rules BEFORE INSERT ON shadow_predictions
+    FOR EACH ROW EXECUTE FUNCTION check_shadow_prediction();
+DROP TRIGGER IF EXISTS trg_shadow_grades_no_update ON shadow_prediction_grades;
+CREATE TRIGGER trg_shadow_grades_no_update BEFORE UPDATE OR DELETE ON shadow_prediction_grades
+    FOR EACH ROW EXECUTE FUNCTION forbid_shadow_mutation();
+
 
 -- ---------- Season report views ----------
 
