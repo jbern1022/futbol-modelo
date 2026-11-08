@@ -52,3 +52,76 @@ def test_team_without_xg_falls_back_to_goals_rates():
     df.loc[(df.home == "T7") | (df.away == "T7"), ["hxg", "axg"]] = np.nan
     blended = BlendedDixonColes.fit(df, xi=0.0015, reg=0.25, weight=0.5)
     assert blended.rates("T7", "T1") == pytest.approx(blended.goals.rates("T7", "T1"))
+
+
+# ---- Round 6 acceptance tests (2026-11-05 audit, #4): missing historical xG -----------------------------
+# Rules under test: a league without xG, or a window without it, uses the separately named goals-only model;
+# missing xG is never imputed (zero, goals or an estimate); partial coverage is reported, not hidden; the
+# model id and blend weight are always on record; the choice uses only the fit window (no leakage).
+from models.xg_blend import GOALS_ONLY_MODEL, XG_BLEND_MODEL, rating_model_choice  # noqa: E402
+
+
+def test_league_outside_the_blend_set_is_goals_only_even_with_xg_present():
+    df = _league()
+    c = rating_model_choice("MLS", df.hxg, df.axg)
+    assert c["model"] == GOALS_ONLY_MODEL and c["xg_blend_weight"] == 0.0 and "not in XG_BLEND_LEAGUES" in c["reason"]
+
+
+def test_blend_league_with_xg_is_the_blend_and_records_coverage():
+    df = _league()
+    c = rating_model_choice("EPL", df.hxg, df.axg)
+    assert c["model"] == XG_BLEND_MODEL and c["xg_blend_weight"] == 0.5
+    assert c["n_matches"] == c["n_with_xg"] == len(df)
+
+
+def test_blend_league_whose_window_has_no_xg_falls_back_to_goals_only_with_a_reason():
+    df = _league()
+    df[["hxg", "axg"]] = np.nan
+    c = rating_model_choice("LA_LIGA", df.hxg, df.axg)
+    assert c["model"] == GOALS_ONLY_MODEL and c["n_with_xg"] == 0 and "no match" in c["reason"]
+
+
+def test_xg_on_only_one_team_does_not_count_as_coverage():
+    df = _league()
+    df["axg"] = np.nan   # home xG present everywhere, away nowhere: nothing usable
+    c = rating_model_choice("EPL", df.hxg, df.axg)
+    assert c["model"] == GOALS_ONLY_MODEL and c["n_with_xg"] == 0
+
+
+def test_partial_coverage_is_a_blend_and_reports_how_partial():
+    df = _league()
+    df.loc[: len(df) // 2, ["hxg", "axg"]] = np.nan   # an early period without xG, later periods with it
+    c = rating_model_choice("EPL", df.hxg, df.axg)
+    assert c["model"] == XG_BLEND_MODEL
+    assert 0 < c["n_with_xg"] < c["n_matches"] == len(df)
+
+
+def test_missing_xg_is_never_imputed_by_the_xg_fit():
+    """The xG ratings are fit only on rows with xG on both teams: filling the gap with goals or zero would
+    change the fit, dropping it must not."""
+    df = _league()
+    gap = df.copy()
+    gap.loc[: len(df) // 3, ["hxg", "axg"]] = np.nan
+    only_xg_rows = gap.dropna(subset=["hxg", "axg"])
+    a = XgRatings().fit(gap, xi=0.0015, reg=0.25)
+    b = XgRatings().fit(only_xg_rows, xi=0.0015, reg=0.25)
+    assert a.params == pytest.approx(b.params)
+    zeroed = gap.fillna({"hxg": 0.0, "axg": 0.0})
+    assert not np.allclose(XgRatings().fit(zeroed, xi=0.0015, reg=0.25).params, a.params)
+
+
+def test_goals_only_and_blend_are_different_models_on_the_same_window():
+    df = _league()
+    goals_only = DixonColes(xi=0.0015).fit(df[["date", "home", "away", "hg", "ag"]], reg=0.25)
+    blended = BlendedDixonColes.fit(df, xi=0.0015, reg=0.25)
+    assert goals_only.rates("T1", "T2") != blended.rates("T1", "T2")
+    assert GOALS_ONLY_MODEL != XG_BLEND_MODEL
+
+
+def test_the_choice_depends_only_on_the_supplied_window_so_later_xg_cannot_leak_in():
+    df = _league().sort_values("date")
+    early = df.iloc[: len(df) // 2].copy()
+    early[["hxg", "axg"]] = np.nan                       # the window as it was before xG existed
+    later = df.copy()
+    assert rating_model_choice("EPL", early.hxg, early.axg)["model"] == GOALS_ONLY_MODEL
+    assert rating_model_choice("EPL", later.hxg, later.axg)["model"] == XG_BLEND_MODEL

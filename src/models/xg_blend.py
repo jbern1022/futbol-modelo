@@ -28,6 +28,31 @@ XG_BLEND_WEIGHT = 0.5
 XG_BLEND_LEAGUES = frozenset({"EPL", "SERIE_A", "LA_LIGA", "BUNDESLIGA"})
 
 
+GOALS_ONLY_MODEL = "dc_goals_only"
+XG_BLEND_MODEL = "dc_xg_blend"
+
+
+def rating_model_choice(league: str, hxg: "pd.Series", axg: "pd.Series | None" = None) -> dict:
+    """Which rating model a league is fitted with, and why. The single place the blend-or-goals-only decision
+    is made (ADR-016, ADR-019; Round 6 of the 2026-11-05 audit): a league in XG_BLEND_LEAGUES with at least one
+    match that has xG on BOTH teams is blended; anything else is the separately named goals-only model. Missing
+    xG is never replaced by zero, by goals or by an estimate: XgRatings.fit drops those rows, and the choice
+    is reported with how much xG there was so the model id, the weight and the coverage are all on record.
+
+    ``hxg``/``axg`` are the home/away xG columns of the fit window (NaN where missing)."""
+    n = int(len(hxg))
+    have = hxg.notna() if axg is None else (hxg.notna() & axg.notna())
+    n_xg = int(have.sum())
+    if league not in XG_BLEND_LEAGUES:
+        return {"model": GOALS_ONLY_MODEL, "xg_blend_weight": 0.0, "n_matches": n, "n_with_xg": n_xg,
+                "reason": f"{league} is not in XG_BLEND_LEAGUES"}
+    if n_xg == 0:
+        return {"model": GOALS_ONLY_MODEL, "xg_blend_weight": 0.0, "n_matches": n, "n_with_xg": 0,
+                "reason": "no match in the fit window has xG on both teams"}
+    return {"model": XG_BLEND_MODEL, "xg_blend_weight": XG_BLEND_WEIGHT, "n_matches": n, "n_with_xg": n_xg,
+            "reason": "league is in XG_BLEND_LEAGUES and the window has xG"}
+
+
 class XgRatings:
     """Attack/defence ratings fit to xG by weighted quasi-Poisson likelihood."""
 

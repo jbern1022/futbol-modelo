@@ -49,6 +49,37 @@ def build_snapshot(*, market: str, features: dict, feature_cols: list[str], is_h
     }
 
 
+DC_SNAPSHOT_TAG = "dc-v1"   # bump with fit_dixon_coles / rating_model_choice changes
+
+
+def build_dc_snapshot(*, rates: tuple[float, float, float], dc_meta: dict, cutoff: datetime,
+                      kickoff: datetime) -> dict:
+    """Provenance of a Dixon-Coles market (1X2, TOTAL_GOALS, BTTS): the goal rates the slate used for this
+    fixture and how the rating model was fitted. ``feature_values`` keys: lam, mu, rho (home and away
+    expected goals and the low-score correlation), xi, reg, xg_blend_weight, rating_model, n_matches,
+    n_with_xg, training_window. ``inputs_through`` is the kickoff of the freshest final match in the fit window,
+    which must not be after the cutoff. Nothing is imputed: a missing value is stored as null and listed."""
+    if cutoff >= kickoff:
+        raise ValueError("snapshot cutoff must be before kickoff")
+    through = dc_meta.get("inputs_through")
+    if through is not None and through > cutoff:
+        raise ValueError(f"inputs run through {through}, which is after the cutoff {cutoff}")
+    lam, mu, rho = rates
+    values = {"lam": lam, "mu": mu, "rho": rho, "xi": dc_meta.get("xi"), "reg": dc_meta.get("reg"),
+              "xg_blend_weight": dc_meta.get("xg_blend_weight"), "rating_model": dc_meta.get("rating_model"),
+              "n_matches": dc_meta.get("n_matches"), "n_with_xg": dc_meta.get("n_with_xg"),
+              "training_window": dc_meta.get("training_window")}
+    values = {k: _clean(v) for k, v in values.items()}
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "cutoff_at": cutoff, "kickoff_at": kickoff, "inputs_through": through,
+        "n_games": dc_meta.get("n_matches"), "window_days": None,
+        "model_tag": f"{DC_SNAPSHOT_TAG}:{dc_meta.get('rating_model')}", "feature_values": values,
+        "missing_features": [k for k, v in values.items() if v is None],
+        "referee_known": None, "referee_name": None, "referee_used": None,
+    }
+
+
 INSERT_SQL = """
 INSERT INTO futbol.prediction_snapshots
     (prediction_id, schema_version, cutoff_at, kickoff_at, inputs_through, n_games, window_days,
