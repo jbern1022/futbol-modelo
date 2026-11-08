@@ -630,6 +630,20 @@ spec/backfill-list only).
 | **What this does not decide** | Whether to pursue SOT for the Bundesliga at all, or when. The conditions above are a draft of how a reconsideration would have to be done, not a plan to do one. |
 | **Decision** | **Bundesliga SOT stays off. No live change.** Todoist `6hmV7JPR2PMPHcG7` can close once the owner has read the proposed conditions; amend them here by a new dated entry, not by editing this one. |
 
+### 2026-11-08: Protocol clarification, the prospective 2026-27 test of the fixed 50/50 goals + xG blend (committed before any 2026-27 result is scored)
+
+| Field | Detail |
+|---|---|
+| **Why this entry exists** | The 2026-10-03 pre-registration (above) fixes w = 0.5 and the data (EPL and SERIE_A 2026-27, "~150+ matches"), but not three details a runner has to decide: pooled or per league, what counts as enough matches, and how the xG-scale caveat enters. They are fixed here, **before any 2026-27 outcome is scored by this test**. Nothing in this entry changes w, the blend, the data or the pass condition; it removes room to choose after seeing the result. No 2026-27 blend result had been computed when this was written. |
+| **Hypothesis / change** | Unchanged: the fixed w = 0.5 blend (ADR-016) beats goals-only Dixon-Coles on 1X2 RPS, scored prospectively on 2026-27. No production change. |
+| **Gate (when the test may be run)** | At least **150 final matches with xG on both teams** in EACH of EPL and SERIE_A 2026-27, counted by the runner from the database. The test is run **once**, when both leagues first clear the gate; `scripts/run_prospective_blend.py` refuses to score 2026-27 below it. This prevents stopping early on a favourable interim result. |
+| **Primary test** | EPL and SERIE_A **pooled**: per-match RPS difference (blend minus goals-only) over all gated matches of both leagues, bootstrap 95% CI by `experiment_dc_ridge.ci` (2,000 resamples, seed 0), exactly the pooling used for the La Liga and Bundesliga entries. **Pass = the RPS CI entirely below 0.** Anything else is recorded as a fail. Per-league and log-loss results are reported, not gating. |
+| **Weights and method** | w = 0.5 only; the other weights are printed by the existing script "for reference only" and are never used to choose anything. Weekly walk-forward, each fit uses only earlier matches (`experiment_xg_blend.season_preds`), tune season 2025-26 (unused when w is fixed). |
+| **The xG caveat, and what is checked** | 2026-27 xG is API-Football `expected_goals` multiplied by 1.108 (EPL, SERIE_A, LA_LIGA), not Understat, which the blend was validated on; the database has no per-row source column, so provenance cannot be proven per match. The runner prints the 2026-27 mean xG per team-match next to each earlier season's (Understat) as a scale sanity check; it does not gate. Any large gap is stated in the result as a limitation. |
+| **Reported, not gating** | LA_LIGA 2026-27 (already promoted on its own test; same script, same w), if it has cleared the gate; the per-league numbers; mean xG per team-match by season. |
+| **What a pass or a fail would mean** | EPL, SERIE_A and LA_LIGA already use the blend (ADR-016). A pass confirms it prospectively on API-sourced xG. A fail does not revert it automatically: it is reported to the owner as evidence against the API-xG rescale or the blend, and any change is a separate decision. |
+| **Limitations** | Two leagues, one season in progress (a few hundred matches, early-season ratings noisier than a full season); a single prospective look; RPS differences of the size seen so far (about -0.001 to -0.003) need roughly 700 or more matches to separate from zero, so a fail at 150 to 300 matches per league is weak evidence. |
+
 ## Related documents
 
 - `docs/RESEARCH_PROTOCOL.md` — baselines, sample-size bar, and
