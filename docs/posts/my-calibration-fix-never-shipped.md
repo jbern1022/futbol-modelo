@@ -79,14 +79,65 @@ only one of them was ever actually verified.
 Isotonic calibration is fit on out-of-fold predictions only — never on
 the same data the underlying model trained on, since checking a
 model's confidence against data it already memorized just tells you
-it's confident, not that it's right. Here's a real, live number from
-the site as of writing this: MLS corners predictions currently state
-an average confidence of 44.5% and realize a 47.5% hit rate. That's
-not a perfect match, and it doesn't need to be — a handful of points
-of gap on hundreds of predictions is what an honestly-calibrated model
-actually looks like. The failure mode this fix corrected wasn't "some
-gap exists." It was a raw, uncorrected model systematically
-overstating its own confidence, with nothing checking it, indefinitely.
+it's confident, not that it's right.
+
+### Historical figure, as originally published (dated)
+
+When I first wrote this I quoted a live number: MLS corners predictions
+stating an average confidence of 44.5% and realizing a 47.5% hit rate.
+That sentence was wrong in two ways, and I'm leaving the number in
+place with its real provenance instead of deleting it.
+
+- **Cohort.** Re-derived from the ledger on 2026-11-08, 44.5% stated is
+  the MLS corners **over** picks only, created 2026-07-12 to 2026-08-03
+  (478 graded picks, 44.5% stated, 48.1% realized; the stated figure
+  matches, but I can't reproduce the 47.5% I quoted, which is 0.6
+  points lower, and I don't know which exact cut it used). It never included the
+  unders, which state much higher confidence.
+- **Era.** Those picks were made before the calibration fix
+  (committed 2026-08-01) had been running, so they are mostly the raw
+  Poisson era, not evidence that the corrected pipeline was calibrated.
+  "Once it was wired in" was not what that number measured.
+
+### Update, 2026-11-08: what the ledger says since the fix
+
+From 2026-08-22 to 2026-11-05, MLS corners, graded picks only. Gaps
+are realized minus stated, with 95% intervals that resample whole
+matches because several lines come from the same match.
+
+| MLS corners, since 2026-08-22 | Picks | Stated | Realized | Gap (95% CI) |
+|---|---|---|---|---|
+| Overs | 354 | 65.4% | 70.6% | +5.2 pts (-0.3 to +10.9) |
+| Unders | 697 | 67.3% | 61.3% | -6.0 pts (-10.4 to -1.7) |
+| Pooled | 1,051 | 66.6% | 64.4% | -2.2 pts (-5.1 to +0.6) |
+
+The pooled row looks fine, and that is the problem with pooling: the
+overs run under-confident and the unders over-confident, and they
+partly cancel. Only the unders' interval excludes zero. For the
+0.70-and-up picks, MLS unders are 74.5% stated against 68.0% realized
+(269 picks, -6.4 points, interval -11.8 to -1.0). Across all five
+leagues in the ledger the unders gap is -3.3 points (interval -6.6 to
+-0.0, 1,230 picks) and the overs gap is +1.4 (interval -2.8 to +5.5,
+675 picks); no other league's unders or overs interval excludes zero
+on its own, but each has only 38 to 174 picks.
+
+What changed in my conclusion. I wrote that "a handful of points of
+gap on hundreds of predictions is what an honestly-calibrated model
+actually looks like." A gap of a few points on a few hundred picks is
+indeed within sampling noise for most single cells here. But MLS
+unders are a cell where the gap is distinguishable from noise, and
+there is a known cause: the corners model is not trained on MLS rows
+(MLS has no xG features) and scores MLS with those features missing.
+The fix I described works for the leagues the model trains on; it does
+not make MLS calibrated. I treat that as an open modelling problem,
+not as evidence that the calibration layer is broken.
+
+Caveats: the ledger holds the picks the slate selected, not every
+candidate, so selection could contribute; about thirty cuts of this
+kind were looked at across the investigation, so one or two intervals
+excluding zero is roughly what chance alone produces; and the window
+is nine weeks of one season. Method and the fuller investigation are in
+`docs/EXPERIMENT_REGISTRY.md` (2026-10-27 entry).
 
 ## The actual lesson
 
