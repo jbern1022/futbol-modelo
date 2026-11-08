@@ -140,7 +140,8 @@ def test_rights_loss_withholds_the_cohort_with_a_message_and_no_fallback():
     r = route_cohort(champion={"version": "v12", "approved": True, "reliable": True, "rights_cleared": False},
                      shadows=["v13"])
     assert r["action"] == "SUSPEND_PRIMARY" and r["serve"] is None
-    assert r["withheld_reasons"] == ["SOURCE_RIGHTS"] and "no approved, reliable, rights-cleared" in r["withheld_message"]
+    assert r["withheld_reasons"] == ["SOURCE_RIGHTS"]
+    assert "no approved, reliable, rights-cleared" in r["withheld_message"]
     assert r["shadows_publish"] is False
 
 
