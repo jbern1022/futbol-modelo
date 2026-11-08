@@ -970,15 +970,38 @@ head-to-head evidence, at least 1,250 graded predictions) and a promotion after
 a failure unless a root cause was approved after that failure; events cannot be
 updated or deleted. 14 tests against a throwaway Postgres. Nothing reads it yet.
 
+*Shadow storage (2026-11-08, migration 0047, not yet applied to production):*
+challengers write to their own tables, `shadow_predictions` and
+`shadow_prediction_grades`, not to `predictions`. This is structural separation:
+no existing reader (`v_graded_predictions`, scorecard, calibration, bankroll, the
+API, the digest) queries those tables, so a challenger cannot reach the site
+without someone deliberately adding a query for it. The database accepts a shadow
+row only for a model version registered as a challenger for that league and
+market and not since retired or promoted, and only before kickoff; rows and
+grades are immutable. `src/evaluation/shadow.py` writes, grades (with the ledger's
+own `grade_prediction`, so a challenger is judged by the champion's rules) and
+loads matched rows for `head_to_head`. `route_cohort` now also withholds a
+cohort's primary output, with reasons and a message, when the champion's inputs
+are invalid or its source rights are not cleared, and never falls back to a
+shadow. Each cohort is routed on its own, so one failure does not roll back the
+others. Tests: 5 more routing tests and 8 database tests for the shadow tables.
+Nothing calls these functions from a job: no model is registered and no CronJob
+writes or grades shadows.
+
+*Draft failure classes:* `FAILURE_CLASSES` in `promotion.py` (CALIBRATION,
+COVERAGE, SOURCE_RIGHTS, INCOMPLETE_EVIDENCE, INPUT_DATA, OTHER) comes from the
+2026-11-05 audit's Round 7 list. It is a proposal, not an approved taxonomy; the
+database still stores `root_cause_category` as free text.
+
 **Not implemented (the ticket stays open):**
-1. ~~Storage~~ done as migration 0046 (not yet applied to production; apply with
-   `scripts/migrate.py`). It is inert until step 2 reads it.
-2. Routing in the slate jobs: serve the champion, run shadows to a separate
-   record that the public views exclude, and suspend a cohort with no reliable
-   approved champion. This changes production and needs a deploy.
-3. The shadow-versus-ledger separation for `v_graded_predictions` and the
-   calibration views.
-4. The public table and the root-cause taxonomy.
+1. ~~Storage~~ migration 0046 (applied 2026-10-29). Inert until step 2 reads it.
+2. Routing in the slate jobs: read `cohort_route`, write challengers through
+   `record_shadow_prediction`, grade them in a job, and suspend a cohort with no
+   reliable approved champion. This changes production and needs a deploy, and
+   first an owner decision on which model version is the champion of each live
+   league and market (initial `CHAMPION_ASSIGNED` events).
+3. ~~Shadow separation~~ done structurally by migration 0047, pending apply.
+4. The public champion-versus-challenger table, and an approved root-cause taxonomy.
 5. Independent validation of the head-to-head method (the bootstrap here is a
    standard paired cluster bootstrap, not yet externally reviewed).
 

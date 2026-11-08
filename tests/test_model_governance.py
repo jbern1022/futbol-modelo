@@ -132,3 +132,42 @@ def test_no_reliable_approved_champion_suspends_primary_and_shadows_do_not_fill_
     r = route_cohort(champion=champ, shadows=["v13"])
     assert r["action"] == "SUSPEND_PRIMARY" and r["serve"] is None
     assert r["shadows_publish"] is False
+
+
+# ---- Round 7 (2026-11-05 audit): a model that fails validation is never silently served -----------------
+
+def test_rights_loss_withholds_the_cohort_with_a_message_and_no_fallback():
+    r = route_cohort(champion={"version": "v12", "approved": True, "reliable": True, "rights_cleared": False},
+                     shadows=["v13"])
+    assert r["action"] == "SUSPEND_PRIMARY" and r["serve"] is None
+    assert r["withheld_reasons"] == ["SOURCE_RIGHTS"] and "no approved, reliable, rights-cleared" in r["withheld_message"]
+    assert r["shadows_publish"] is False
+
+
+def test_invalid_inputs_withhold_and_every_failure_is_reported():
+    r = route_cohort(champion={"version": "v12", "approved": True, "reliable": False, "inputs_valid": False,
+                               "rights_cleared": False}, shadows=[])
+    assert r["action"] == "SUSPEND_PRIMARY"
+    assert r["withheld_reasons"] == ["NOT_RELIABLE", "INPUTS_INVALID", "SOURCE_RIGHTS"]
+
+
+def test_missing_champion_is_reported_as_such_and_a_valid_one_has_no_reasons():
+    assert route_cohort(None, ["v13"])["withheld_reasons"] == ["NO_CHAMPION"]
+    ok = route_cohort({"version": "v12", "approved": True, "reliable": True}, [])
+    assert ok["action"] == "SERVE_CHAMPION" and ok["withheld_reasons"] == []
+
+
+def test_each_cohort_is_routed_alone_so_one_failure_does_not_roll_back_the_others():
+    bad = route_cohort({"version": "v1", "approved": True, "reliable": False}, [])
+    good = route_cohort({"version": "v2", "approved": True, "reliable": True}, [])
+    assert (bad["action"], good["action"]) == ("SUSPEND_PRIMARY", "SERVE_CHAMPION")
+
+
+def test_two_qualifying_challengers_are_compared_separately_and_no_winner_is_chosen():
+    import numpy as np
+    rng = np.random.default_rng(1)
+    ys = (rng.random(400) < 0.6).astype(int)
+    champ = _rows(np.full(400, 0.5), ys)
+    out = [head_to_head(champ, _rows(np.full(400, p), ys), n_boot=200) for p in (0.6, 0.62)]
+    assert all(o["winner_selected"] is False and o["auto_promote"] is False for o in out)
+    assert all(o["n_matched"] == 400 for o in out)

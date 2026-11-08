@@ -126,10 +126,38 @@ def promotion_blockers(case: PromotionCase) -> Blockers:
     return out
 
 
+# Why a failed or unsupported model is kept out of production (ADR-021 amendment, Round 7 of the
+# 2026-11-05 audit). A DRAFT vocabulary: the owner has not approved a root-cause taxonomy, so the
+# database stores root_cause_category as free text and nothing here is enforced from this list.
+FAILURE_CLASSES = ("CALIBRATION", "COVERAGE", "SOURCE_RIGHTS", "INCOMPLETE_EVIDENCE", "INPUT_DATA", "OTHER")
+
+
 def route_cohort(champion: dict | None, shadows: list[str]) -> dict:
     """Which version serves a league/market cohort. Shadows never publish and never
-    stand in for a missing champion."""
+    stand in for a missing champion.
+
+    A champion is served only while it is approved, reliable, its inputs are valid and its source
+    rights are cleared. If any of those fails the cohort's PRIMARY output is withheld (action
+    SUSPEND_PRIMARY, `withheld_reasons` says why); there is no silent fallback to a shadow or to a
+    different version, and a warning label is not treated as curing a failed gate. Other cohorts are
+    unaffected: this decides one cohort at a time.
+    """
     out = {"shadow_versions": list(shadows), "shadows_publish": False}
-    if champion and champion.get("approved") and champion.get("reliable"):
-        return {**out, "action": "SERVE_CHAMPION", "serve": champion["version"]}
-    return {**out, "action": "SUSPEND_PRIMARY", "serve": None}
+    reasons: list[str] = []
+    if not champion:
+        reasons.append("NO_CHAMPION")
+    elif champion:
+        if not champion.get("approved"):
+            reasons.append("NOT_APPROVED")
+        if not champion.get("reliable"):
+            reasons.append("NOT_RELIABLE")
+        if champion.get("inputs_valid", True) is not True:
+            reasons.append("INPUTS_INVALID")
+        if champion.get("rights_cleared", True) is not True:
+            reasons.append("SOURCE_RIGHTS")
+    if reasons:
+        return {**out, "action": "SUSPEND_PRIMARY", "serve": None, "withheld_reasons": reasons,
+                "withheld_message": "No forecast is published for this league and market: "
+                                    "there is no approved, reliable, rights-cleared model for it."}
+    assert champion is not None  # no reasons means a champion was present and passed every check
+    return {**out, "action": "SERVE_CHAMPION", "serve": champion["version"], "withheld_reasons": []}
