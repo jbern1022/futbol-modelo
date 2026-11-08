@@ -630,13 +630,6 @@ spec/backfill-list only).
 | **What this does not decide** | Whether to pursue SOT for the Bundesliga at all, or when. The conditions above are a draft of how a reconsideration would have to be done, not a plan to do one. |
 | **Decision** | **Bundesliga SOT stays off. No live change.** Todoist `6hmV7JPR2PMPHcG7` can close once the owner has read the proposed conditions; amend them here by a new dated entry, not by editing this one. |
 
-## Related documents
-
-- `docs/RESEARCH_PROTOCOL.md` — baselines, sample-size bar, and
-  evaluation method every entry here is measured against.
-- `docs/RESEARCH_CHARTER.md` — why negative results are preserved
-  rather than discarded.
-
 ### 2026-11-08: Pre-registration, a trailing league offset on the xG-free MLS props model (CORNERS and SOT) (committed before the run)
 
 | Field | Detail |
@@ -651,3 +644,10 @@ spec/backfill-list only).
 | **Reported, not gating** | E against D; D against B (paired gain); the 2025 R2' and R4 for D; the mean trailing offset and mean predicted by season; A's R2' for reference. |
 | **What a pass would and would not mean** | A pass would justify a *separate* change: pick the model by league at slate time and compute the trailing offset there, with an ADR, a model-version bump and the owner's go-ahead for the MLS SOT unpause. It would not touch any league with xG, CARDS or player props, and it would not by itself lift the SOT pause. A fail leaves the pause in place and records that three configurations have now been tried. |
 | **Limitations (known before running)** | One league, two holdouts, three configurations tried on them. R2' has modest per-line power (it detects errors of about 5 points). The offset uses only rows passing the training filters. The 3% R4 limit may be tighter than MLS's own season-to-season level variation (the Bundesliga SOT study found the same), so an R4 fail is not necessarily a model failure; it is reported with the realized level change beside it. |
+
+## Related documents
+
+- `docs/RESEARCH_PROTOCOL.md` — baselines, sample-size bar, and
+  evaluation method every entry here is measured against.
+- `docs/RESEARCH_CHARTER.md` — why negative results are preserved
+  rather than discarded.
