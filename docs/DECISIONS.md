@@ -1008,3 +1008,36 @@ database still stores `root_cause_category` as free text.
 **Consequences:** Today there is exactly one model per cohort, so behaviour is
 unchanged. The functions are the contract for later work; nothing here can
 promote a model by accident.
+
+## ADR-022: NFL injury-report gate: Out is excluded; Doubtful is a named, recorded policy; the as-of is our read time
+
+**Status:** Accepted for implementation 2026-11-08 (owner approval 2026-10-25, #32: "Out excluded; Doubtful handled as
+a separate documented policy with as-of timestamps"). Not deployed.
+
+**Context:** The injury-report gate (merged, ticket `6hhrVmC7HwQGQvj7`) skipped both Out and Doubtful without saying
+why, and recorded no time. nflverse `import_injuries` rows carry no publication timestamp (checked 2026-11-08: columns
+are season, week, team, gsis_id, position, names, report and practice injury and status; nothing dated), so a
+designation cannot be placed in time from the data itself.
+
+**Decision:**
+1. **Out** is always skipped.
+2. **Doubtful** follows a named policy, `exclude` (default) or `keep`, set with `generate_nfl_slate.py
+   --doubtful-policy` and echoed in code as `DOUBTFUL_POLICY`. An unknown value is an error, not a silent default.
+   `exclude` is the default because of the evidence below; `keep` exists so the choice can be compared and reversed
+   without a code change.
+3. **As-of** is the moment the slate read the report (UTC), written into every exclusion reason. A designation
+   published after that moment is not known to that slate. Questionable, practice-only and missing statuses never
+   exclude anyone; a load failure still falls back to the roster gate with a warning.
+
+**Evidence (read-only, 2026-11-08):** nflverse injuries against `player_match_stats_nfl`, regular-season weeks of 2024
+and 2026: Out 0 of 1,679 appear in the game's stats; Doubtful 0 of 233 (190 in 2024, 43 in 2026; by position WR 32, CB
+30, RB 30, LB 27); Questionable 15% of 2,054. Limits: the table stores recorded stat lines only, so "appears"
+understates real play, and our 2025 season is not in the table. This supports treating Doubtful like Out for this
+table's purposes; it is not a general play rate.
+
+**Not done:** the re-check in the props final pass (within 2h of kickoff), which is what actually closes the gap
+because slates lock three days out and Friday designations are not yet published then; storing exclusions as rows
+(they are logged in the slate output only); a lower-confidence flag for Questionable.
+
+**Consequences:** Behaviour on a deploy is unchanged under the default (both statuses were already excluded); what
+changes is that the policy is explicit, reversible and time-stamped in the log.

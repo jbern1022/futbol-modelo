@@ -34,7 +34,7 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
@@ -43,9 +43,9 @@ import pandas as pd
 import psycopg2
 
 from models.nfl_player_props import candidate_lines as player_candidate_lines
-from models.nfl_player_props import (current_depth_chart, current_injury_report,
-                                     current_roster_status, depth_roster_disagreement,
-                                     injury_exclusions, reserved_players, safe_injury_report,
+from models.nfl_player_props import (DOUBTFUL_POLICIES, DOUBTFUL_POLICY, current_depth_chart,
+                                     current_injury_report, current_roster_status,
+                                     depth_roster_disagreement, injury_exclusions, reserved_players, safe_injury_report,
                                      week_from_game_id)
 from models.nfl_player_props import prob_over as player_prob_over
 from models.nfl_player_props import prob_anytime_td as player_prob_anytime_td
@@ -235,6 +235,8 @@ def build_player_candidates(cur, depth_chart: dict, team_abbr: str,
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--season", type=int, required=True)
+    ap.add_argument("--doubtful-policy", choices=DOUBTFUL_POLICIES, default=DOUBTFUL_POLICY,
+                    help="exclude (default): skip Doubtful as well as Out; keep: skip Out only")
     ap.add_argument("--days-ahead", type=int, default=SLATE_WINDOW_DAYS,
                     help=f"capped at {SLATE_WINDOW_DAYS} (ADR-012)")
     args = ap.parse_args()
@@ -285,6 +287,7 @@ def main() -> None:
                      f"{reserved[gsis_id]}; skipped")
             # Load the season's injury report once; per-game filtering happens below.
             injury_report, injury_warning = safe_injury_report(current_injury_report, args.season)
+            injury_as_of = datetime.now(timezone.utc)   # nflverse rows are undated: this is the report's as-of
             if injury_warning:
                 print(f"WARNING: {injury_warning}")
 
@@ -297,7 +300,8 @@ def main() -> None:
                 # Roster gate (reserve lists) plus this game's injury-report exclusions
                 # (Out / Doubtful for the game's week). Per game: a player Out in week 5
                 # may be back in week 6. Fails open to the roster gate with a warning.
-                injured = (injury_exclusions(injury_report, week_from_game_id(game_id))
+                injured = (injury_exclusions(injury_report, week_from_game_id(game_id), as_of=injury_as_of,
+                                             doubtful_policy=args.doubtful_policy)
                            if injury_report else {})
                 game_reserved = {**injured, **reserved}
                 for team, position, gsis_id in depth_roster_disagreement(depth_chart, injured):
