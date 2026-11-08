@@ -138,3 +138,44 @@ def test_current_form_reports_input_freshness_through_meta_out():
     assert form["corners_for_r5"] == 6 and meta == {
         "inputs_through": games[0], "n_games": 5, "window_days": 90}
     assert current_form(Cur(), 7, ko) == form  # meta_out is optional and changes nothing
+
+
+# ---- Dixon-Coles markets (1X2, TOTAL_GOALS, BTTS) --------------------------------------------------------
+from predictions.snapshot import build_dc_snapshot  # noqa: E402
+
+DC_META = {"xi": 0.0015, "reg": 0.25, "xg_blend_weight": 0.5, "rating_model": "dc_xg_blend", "n_matches": 1995,
+           "n_with_xg": 1995, "training_window": "2021-08-13..2026-11-02",
+           "inputs_through": CUTOFF - timedelta(days=1)}
+
+
+def test_dc_snapshot_records_rates_model_and_fit_provenance():
+    s = build_dc_snapshot(rates=(1.61, 1.12, -0.08), dc_meta=DC_META, cutoff=CUTOFF, kickoff=KICKOFF)
+    assert s["feature_values"]["lam"] == 1.61 and s["feature_values"]["rho"] == -0.08
+    assert s["feature_values"]["rating_model"] == "dc_xg_blend" and s["feature_values"]["xg_blend_weight"] == 0.5
+    assert s["model_tag"] == "dc-v1:dc_xg_blend" and s["n_games"] == 1995 and s["missing_features"] == []
+    assert s["inputs_through"] == CUTOFF - timedelta(days=1) and s["window_days"] is None
+
+
+def test_dc_snapshot_for_a_goals_only_league_names_the_goals_only_model():
+    meta = {**DC_META, "xg_blend_weight": 0.0, "rating_model": "dc_goals_only", "n_with_xg": 0}
+    s = build_dc_snapshot(rates=(1.4, 1.2, -0.05), dc_meta=meta, cutoff=CUTOFF, kickoff=KICKOFF)
+    assert s["model_tag"] == "dc-v1:dc_goals_only" and s["feature_values"]["n_with_xg"] == 0
+
+
+def test_dc_snapshot_rejects_post_cutoff_inputs_and_late_cutoffs():
+    with pytest.raises(ValueError, match="after the cutoff"):
+        build_dc_snapshot(rates=(1, 1, 0), dc_meta={**DC_META, "inputs_through": CUTOFF + timedelta(hours=1)},
+                          cutoff=CUTOFF, kickoff=KICKOFF)
+    with pytest.raises(ValueError, match="before kickoff"):
+        build_dc_snapshot(rates=(1, 1, 0), dc_meta=DC_META, cutoff=KICKOFF, kickoff=KICKOFF)
+
+
+def test_dc_snapshot_stores_missing_values_as_null_and_lists_them_and_is_json_safe():
+    import json
+
+    import numpy as np
+    s = build_dc_snapshot(rates=(np.float64(1.5), np.float64(1.1), np.float64("nan")),
+                          dc_meta={**DC_META, "training_window": None}, cutoff=CUTOFF, kickoff=KICKOFF)
+    assert s["feature_values"]["rho"] is None and s["feature_values"]["training_window"] is None
+    assert s["missing_features"] == ["rho", "training_window"]
+    json.dumps(s["feature_values"])

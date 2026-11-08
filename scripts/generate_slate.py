@@ -41,7 +41,7 @@ from ops.pipeline_run import record_model_version_history
 from predictions.slate_window import SLATE_WINDOW_DAYS, has_live_slate
 from predictions.generator import (Inference, build_slate, log_degenerate_candidates,
                                    persist_slate, TARGET_BAND)
-from predictions.snapshot import build_snapshot, record_snapshots
+from predictions.snapshot import build_dc_snapshot, build_snapshot, record_snapshots
 
 log = logging.getLogger(__name__)
 
@@ -142,7 +142,7 @@ def fit_dixon_coles(cur, league: str) -> tuple[DixonColes, dict]:
     (slates, final pass, live poller) is unchanged."""
     cur.execute(
         """SELECT m.kickoff_utc::date AS date, th.name AS home, ta.name AS away,
-                  m.home_score AS hg, m.away_score AS ag, h.xg AS hxg, a.xg AS axg
+                  m.home_score AS hg, m.away_score AS ag, h.xg AS hxg, a.xg AS axg, m.kickoff_utc AS kickoff
            FROM futbol.matches m
            JOIN futbol.teams th ON th.team_id = m.home_team_id
            JOIN futbol.teams ta ON ta.team_id = m.away_team_id
@@ -153,7 +153,7 @@ def fit_dixon_coles(cur, league: str) -> tuple[DixonColes, dict]:
            WHERE l.code = %s AND m.status = 'final'
            ORDER BY m.kickoff_utc""", (league,))
     rows = cur.fetchall()
-    df = pd.DataFrame(rows, columns=["date", "home", "away", "hg", "ag", "hxg", "axg"])
+    df = pd.DataFrame(rows, columns=["date", "home", "away", "hg", "ag", "hxg", "axg", "kickoff"])
     df["date"] = pd.to_datetime(df["date"])
     df[["hxg", "axg"]] = df[["hxg", "axg"]].apply(pd.to_numeric, errors="coerce")
     xi, reg = dc_fit_settings(len(df))
@@ -164,6 +164,9 @@ def fit_dixon_coles(cur, league: str) -> tuple[DixonColes, dict]:
     meta = {
         "xi": xi, "reg": reg, "n_matches": len(df),
         "xg_blend_weight": choice["xg_blend_weight"],
+        "rating_model": choice["model"], "n_with_xg": choice["n_with_xg"],
+        # Freshest final match in the fit window, for the point-in-time snapshot.
+        "inputs_through": (df["kickoff"].max().to_pydatetime() if len(df) else None),
         "training_window": (f"{df['date'].min().date()}..{df['date'].max().date()}"
                             if len(df) else None),
     }
@@ -718,6 +721,11 @@ def generate_for_fixture(conn, cur, league: str, home: str, away: str,
         Inference("TOTAL_GOALS", "Over 2.5 goals", 2.5, "over", mk["over_2.5"]),
         Inference("BTTS", "Both teams to score", None, "yes", mk["btts_yes"]),
     ]
+
+    # Point-in-time provenance for the Dixon-Coles markets (the props snapshots below cover the other ones).
+    dc_snap = build_dc_snapshot(rates=dc.rates(home, away), dc_meta=dc_meta, cutoff=now, kickoff=kickoff_aware)
+    for cand in candidates:
+        cand.snapshot = dc_snap
 
     props_meta = {}
     if lgb is not None and any(league in spec["leagues"] for spec in PROPS_MARKETS.values()):
