@@ -36,7 +36,7 @@ from sklearn.model_selection import KFold
 from dixon_coles import DixonColes, derive_markets
 from ingestion.api_football import _session as api_football_session, fetch_and_store_injuries
 from models.dc_settings import dc_fit_settings
-from models.xg_blend import XG_BLEND_LEAGUES, XG_BLEND_WEIGHT, BlendedDixonColes
+from models.xg_blend import BlendedDixonColes, rating_model_choice
 from ops.pipeline_run import record_model_version_history
 from predictions.slate_window import SLATE_WINDOW_DAYS, has_live_slate
 from predictions.generator import (Inference, build_slate, log_degenerate_candidates,
@@ -157,12 +157,13 @@ def fit_dixon_coles(cur, league: str) -> tuple[DixonColes, dict]:
     df["date"] = pd.to_datetime(df["date"])
     df[["hxg", "axg"]] = df[["hxg", "axg"]].apply(pd.to_numeric, errors="coerce")
     xi, reg = dc_fit_settings(len(df))
-    blend = league in XG_BLEND_LEAGUES and df["hxg"].notna().any()
+    choice = rating_model_choice(league, df["hxg"], df["axg"])
+    blend = choice["xg_blend_weight"] > 0
     dc: DixonColes = (BlendedDixonColes.fit(df, xi=xi, reg=reg) if blend
                       else DixonColes(xi=xi).fit(df[["date", "home", "away", "hg", "ag"]], reg=reg))
     meta = {
         "xi": xi, "reg": reg, "n_matches": len(df),
-        "xg_blend_weight": XG_BLEND_WEIGHT if blend else 0.0,
+        "xg_blend_weight": choice["xg_blend_weight"],
         "training_window": (f"{df['date'].min().date()}..{df['date'].max().date()}"
                             if len(df) else None),
     }
