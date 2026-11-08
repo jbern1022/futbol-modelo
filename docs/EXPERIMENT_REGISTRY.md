@@ -645,6 +645,19 @@ spec/backfill-list only).
 | **What this does not decide** | Any production change; travel in the European leagues; national-team minutes; real itineraries; whether the effect is travel or the visitor's altitude/surface/climate (not measured). |
 | **Limitations (known before running)** | About 420 to 500 matches per holdout, so a true effect smaller than roughly 0.003 RPS cannot be detected (RPS differences have a per-match SD of about 0.035, giving a 95% half-width of about 0.0033 at 420 matches). Distance is between home venues, not actual routes. Three groups looked at on the same two holdouts. The 2025 holdout is a second look at data after the rest/congestion test, not a fresh season. |
 
+### 2026-11-08: Result, MLS travel distance and time-zone shift as goal-rate adjustments (the pre-registered test above)
+
+| Field | Detail |
+|---|---|
+| **What was run** | `scripts/experiment_travel_timezone.py --train 2024 2025 --holdout 2026` and `--train 2023 2024 --holdout 2025`, exactly the registered design, read-only, `main` at `fef2458`. Matches whose host or visitor has no venue in `team_venues` are dropped (71 of 547 baseline matches in the 2026 run's train+holdout, 37 in the 2025 run's); the holdouts scored are 476 (2026) and 495 (2025) matches. |
+| **G1 distance (per 1,000 km)** | 2026: b **-0.0144** (host rate x0.979 at the mean 1.50 thousand km, max 4.33); RPS 0.2208 -> 0.2212, diff **+0.0004 [-0.0009, +0.0015]**; log loss +0.0008 [-0.0027, +0.0042]. 2025: b -0.0044; RPS diff +0.0000 [-0.0003, +0.0004]; log loss +0.0001 [-0.0009, +0.0011]. |
+| **G2 time zone (per hour of solar time)** | 2026: b **-0.0151** (x0.987 at the mean 0.89 h, max 3.41); RPS diff **+0.0003 [-0.0006, +0.0011]**; log loss +0.0007 [-0.0018, +0.0031]. 2025: b -0.0027; RPS diff +0.0000 [-0.0001, +0.0002]; log loss +0.0001 [-0.0003, +0.0005]. |
+| **G3 eastward shift (reported only)** | 2026: b -0.0519; RPS diff +0.0015 [-0.0006, +0.0036]. 2025: b -0.0342; RPS diff +0.0003 [-0.0010, +0.0016]. |
+| **Verdict** | **Neither G1 nor G2 is promoted**: on 2026 the RPS difference is above 0 (adjusted is slightly worse) with the interval including 0, and the coefficient has the opposite sign to the hypothesis in both fits (b < 0: hosts score slightly *less* the further the visitor travelled, by 0.4% to 2% of the rate at the mean). The sign agrees across both fits but the size is within the ridge shrinkage and noise. |
+| **What this says (interpretation, not a registered result)** | With about 1,000 training matches the fitted effects are 1% to 2% of a goal rate and the data cannot distinguish them from zero or from the wrong sign. Together with the rest/congestion result (2026-10-14) this is the sixth null for fatigue-type adjustments on MLS and the European leagues. It does not show that travel has no effect, only that it is not detectable at this sample with distance between home venues as the proxy. |
+| **Limitations** | As registered: home-venue distance, not itineraries; solar time, not civil time zones; two holdouts, three groups, the same MLS seasons as the rest/congestion test; a per-match RPS SD of about 0.035 limits detection to about 0.003. The dropped matches (teams with no venue row, mostly clubs absent from the 2026 list) are not a random subset. |
+| **Decision** | **No production change; MLS travel/time-zone group closed as not promoted.** Not tested and not testable with current data: national-team minutes (not in `team_fixtures`), real itineraries, European travel. Remaining on Todoist `6hf54j2hMP87xjR7`: the comparison with the dynamic-rating candidate. |
+
 ## Related documents
 
 - `docs/RESEARCH_PROTOCOL.md` — baselines, sample-size bar, and
