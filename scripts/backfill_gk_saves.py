@@ -106,6 +106,7 @@ def main():
     args = ap.parse_args()
 
     conn = psycopg2.connect(DSN)
+    conn.set_session(readonly=not args.execute)   # a dry run cannot write, whatever the code below does
     cur = conn.cursor()
     cur.execute(PENDING_SQL, (args.league, args.seasons))
     pending = cur.fetchall()
