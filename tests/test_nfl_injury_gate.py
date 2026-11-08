@@ -69,3 +69,47 @@ def test_a_loader_failure_falls_back_with_a_warning():
 def test_a_working_loader_returns_rows_and_no_warning():
     rows, warning = safe_injury_report(lambda season: [_row("A", 5, "Out")], 2026)
     assert rows == [_row("A", 5, "Out")] and warning is None
+
+
+# ---- Doubtful policy and as-of stamp (owner approval 2026-10-25, #32) -----------------------------------
+
+from datetime import datetime, timezone  # noqa: E402
+
+import pytest  # noqa: E402
+
+from models.nfl_player_props import DOUBTFUL_POLICIES, DOUBTFUL_POLICY, excluded_statuses  # noqa: E402
+
+AS_OF = datetime(2026, 11, 8, 18, 5, tzinfo=timezone.utc)
+
+
+def test_default_policy_is_the_documented_exclude():
+    assert DOUBTFUL_POLICY == "exclude" and set(DOUBTFUL_POLICIES) == {"exclude", "keep"}
+    assert excluded_statuses() == {"out", "doubtful"}
+
+
+def test_keep_policy_skips_out_only():
+    rows = [_row("A", 5, "Out"), _row("B", 5, "Doubtful"), _row("C", 5, "Questionable")]
+    assert set(injury_exclusions(rows, 5, doubtful_policy="keep")) == {"A"}
+    assert set(injury_exclusions(rows, 5, doubtful_policy="exclude")) == {"A", "B"}
+
+
+def test_unknown_policy_is_an_error_not_a_silent_default():
+    with pytest.raises(ValueError, match="doubtful_policy"):
+        injury_exclusions([_row("A", 5, "Out")], 5, doubtful_policy="maybe")
+
+
+def test_every_exclusion_records_when_the_report_was_read():
+    got = injury_exclusions([_row("A", 5, "Out", "Knee"), _row("B", 5, "Doubtful")], 5, as_of=AS_OF)
+    assert all("report read 2026-11-08 18:05Z" in reason for reason in got.values())
+
+
+def test_as_of_is_optional_and_other_timezones_are_normalised_to_utc():
+    assert "report read" not in injury_exclusions([_row("A", 5, "Out")], 5)["A"]
+    from datetime import timedelta
+    local = AS_OF.astimezone(timezone(timedelta(hours=-5)))
+    assert "2026-11-08 18:05Z" in injury_exclusions([_row("A", 5, "Out")], 5, as_of=local)["A"]
+
+
+def test_out_still_wins_over_doubtful_for_the_same_player_week():
+    rows = [_row("A", 5, "Doubtful", "Ankle"), _row("A", 5, "Out", "Ankle")]
+    assert "Out" in injury_exclusions(rows, 5)["A"]
