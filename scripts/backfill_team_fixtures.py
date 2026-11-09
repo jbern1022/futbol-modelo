@@ -39,10 +39,21 @@ def is_competitive(fx: dict) -> bool:
 
 
 def rows_for_team(team_id: int, api_team_id: int, fixtures: list[dict]) -> list[tuple]:
-    return [(team_id, fx["fixture"]["id"], fx["fixture"]["date"], fx["league"]["name"],
-             fx["league"]["id"], fx["teams"]["home"]["id"] == api_team_id,
-             fx["fixture"]["status"]["short"])
-            for fx in fixtures if is_competitive(fx)]
+    """(team_id, fixture id, kickoff, competition, api league id, is_home, status, opponent api id, opponent name,
+    venue id, venue name, venue city). The first seven positions are the original layout; opponent and venue
+    (migration 0048) are appended and are None when the API omits them, never guessed."""
+    out = []
+    for fx in fixtures:
+        if not is_competitive(fx):
+            continue
+        home, away = fx["teams"]["home"], fx["teams"]["away"]
+        is_home = home["id"] == api_team_id
+        opp = away if is_home else home
+        venue = fx["fixture"].get("venue") or {}
+        out.append((team_id, fx["fixture"]["id"], fx["fixture"]["date"], fx["league"]["name"], fx["league"]["id"],
+                    is_home, fx["fixture"]["status"]["short"], opp.get("id"), opp.get("name"),
+                    venue.get("id"), venue.get("name"), venue.get("city")))
+    return out
 
 
 def main() -> None:
@@ -62,11 +73,14 @@ def main() -> None:
                 rows = rows_for_team(team_id, api_team_id, fixtures)
                 cur.executemany(
                     """INSERT INTO futbol.team_fixtures
-                         (team_id, api_fixture_id, kickoff_utc, competition, api_league_id, is_home, status_short)
-                       VALUES (%s,%s,%s,%s,%s,%s,%s)
+                         (team_id, api_fixture_id, kickoff_utc, competition, api_league_id, is_home, status_short,
+                          opponent_api_team_id, opponent_name, api_venue_id, venue_name, venue_city)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                        ON CONFLICT (team_id, api_fixture_id) DO UPDATE SET
                          kickoff_utc = EXCLUDED.kickoff_utc, status_short = EXCLUDED.status_short,
-                         fetched_at = now()""", rows)
+                         opponent_api_team_id = EXCLUDED.opponent_api_team_id, opponent_name = EXCLUDED.opponent_name,
+                         api_venue_id = EXCLUDED.api_venue_id, venue_name = EXCLUDED.venue_name,
+                         venue_city = EXCLUDED.venue_city, fetched_at = now()""", rows)
                 stored += len(rows)
             conn.commit()
             log.info("%s %s: %d teams, %d competitive fixtures", args.league, label, len(teams), stored)
