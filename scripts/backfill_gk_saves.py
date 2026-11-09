@@ -65,7 +65,8 @@ WHERE p.match_id = %s AND p.team_id = %s AND p.minutes > 0
 
 def norm(name: str) -> list[str]:
     """Accent-insensitive lowercase tokens, punctuation dropped."""
-    s = unicodedata.normalize("NFKD", name or "")
+    # NFKD leaves the German sharp s alone, so "Max Weiss" (API) never matched "Max Weiß" (DB): fold it first.
+    s = unicodedata.normalize("NFKD", (name or "").replace("ß", "ss").replace("ẞ", "SS"))
     s = "".join(ch for ch in s if not unicodedata.combining(ch)).lower()
     for ch in ".'-":
         s = s.replace(ch, " ")
@@ -106,6 +107,7 @@ def main():
     args = ap.parse_args()
 
     conn = psycopg2.connect(DSN)
+    conn.set_session(readonly=not args.execute)   # a dry run cannot write, whatever the code below does
     cur = conn.cursor()
     cur.execute(PENDING_SQL, (args.league, args.seasons))
     pending = cur.fetchall()

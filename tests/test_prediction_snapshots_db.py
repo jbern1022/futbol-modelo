@@ -95,3 +95,32 @@ def test_database_rejects_inputs_after_the_cutoff(conn):
             cur.execute("""INSERT INTO futbol.prediction_snapshots
                 (prediction_id, schema_version, cutoff_at, kickoff_at, inputs_through, model_tag, feature_values)
                 VALUES (%s,1,%s,%s,%s,'v4','{}')""", (pid, now, ko, now + timedelta(hours=1)))
+
+
+def test_dixon_coles_markets_get_one_shared_snapshot_each_and_it_is_immutable(conn):
+    """1X2 / TOTAL_GOALS / BTTS carry the same fixture-level snapshot (rates, rating model, fit window)."""
+    from predictions.snapshot import build_dc_snapshot
+    now = datetime.now(timezone.utc)
+    with conn.cursor() as cur:
+        mid, mvid, ids, ko = _seed(cur)
+    meta = {"xi": 0.0015, "reg": 0.25, "xg_blend_weight": 0.5, "rating_model": "dc_xg_blend", "n_matches": 1995,
+            "n_with_xg": 1995, "training_window": "2021-08-13..2026-11-07",
+            "inputs_through": now - timedelta(days=1)}
+    snap = build_dc_snapshot(rates=(1.6, 1.1, -0.05), dc_meta=meta, cutoff=now, kickoff=ko)
+    slate = [Inference("1X2", "A win", None, "home", 0.5, ids[0]),
+             Inference("1X2", "Draw (90 min)", None, "draw", 0.25),
+             Inference("TOTAL_GOALS", "Over 2.5 goals", 2.5, "over", 0.55),
+             Inference("BTTS", "Both score", None, "yes", 0.5)]
+    for inf in slate:
+        inf.snapshot = snap
+    assert persist_slate(conn, mid, mvid, slate) == 4
+    assert record_snapshots(conn, mid, mvid, slate) == 4
+    with conn.cursor() as cur:
+        cur.execute("""SELECT p.market, s.model_tag, s.feature_values->>'rating_model', s.feature_values->>'lam',
+                              s.missing_features, s.n_games
+                       FROM futbol.prediction_snapshots s JOIN futbol.predictions p USING (prediction_id)
+                       WHERE p.match_id = %s ORDER BY p.prediction_id""", (mid,))
+        rows = cur.fetchall()
+    assert [r[0] for r in rows] == ["1X2", "1X2", "TOTAL_GOALS", "BTTS"]
+    assert all(r[1] == "dc-v1:dc_xg_blend" and r[2] == "dc_xg_blend" and float(r[3]) == 1.6 and r[4] == []
+               and r[5] == 1995 for r in rows)

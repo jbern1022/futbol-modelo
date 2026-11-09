@@ -23,7 +23,7 @@ is a fact, not an inference from history.
 from __future__ import annotations
 
 import math
-from datetime import datetime
+from datetime import datetime, timezone
 
 from scipy.stats import norm
 
@@ -235,7 +235,27 @@ def depth_roster_disagreement(depth_chart: dict[tuple[str, str], list[str]],
 # it is slated; this gate therefore only helps where the report already says Out or
 # Doubtful, and a re-check in the props final pass (within 2h of kickoff) is the
 # follow-up that closes the gap.
-INJURY_EXCLUDED_STATUSES = frozenset({"out", "doubtful"})
+INJURY_EXCLUDED_STATUSES = frozenset({"out", "doubtful"})   # kept for callers; see doubtful_policy below
+
+# Doubtful policy (owner approval 2026-10-25: "Out excluded; Doubtful handled as a separate documented policy
+# with as-of timestamps"). Two policies, chosen explicitly and recorded with every exclusion:
+#   "exclude" (default): a player listed Doubtful for the game's week is skipped, like Out. Evidence
+#       (read-only, 2026-11-08, nflverse injuries against our NFL player stats, regular-season weeks of 2024 and
+#       2026): 0 of 233 Doubtful and 0 of 1,679 Out players appear in the game's stats, against 15% of 2,054
+#       Questionable. The stats table holds recorded lines only, so "appears" understates real play, and no
+#       Doubtful player showing up in 233 is a statement about this table, not a general rate.
+#   "keep": only Out is skipped. For comparison or if the evidence changes.
+# AS-OF: nflverse rows carry no publication timestamp, so the only honest as-of is when WE read the report.
+# The slate records that moment (UTC) in every exclusion reason; a designation published after it is not
+# known to that slate. Questionable, practice-only and missing statuses never exclude anyone.
+DOUBTFUL_POLICY = "exclude"
+DOUBTFUL_POLICIES = ("exclude", "keep")
+
+
+def excluded_statuses(doubtful_policy: str = DOUBTFUL_POLICY) -> frozenset[str]:
+    if doubtful_policy not in DOUBTFUL_POLICIES:
+        raise ValueError(f"doubtful_policy must be one of {DOUBTFUL_POLICIES}, got {doubtful_policy!r}")
+    return frozenset({"out", "doubtful"}) if doubtful_policy == "exclude" else frozenset({"out"})
 
 
 def week_from_game_id(game_id: str | None) -> int | None:
@@ -246,24 +266,27 @@ def week_from_game_id(game_id: str | None) -> int | None:
         return None
 
 
-def injury_exclusions(rows, week: int | None) -> dict[str, str]:
-    """gsis_id -> reason for every player the injury report lists as Out or
-    Doubtful for ``week``. ``rows`` is any iterable of mappings with the nflverse
-    column names; rows for other weeks, with no game status, or Questionable are
-    ignored. If a player has several rows for the week the most restrictive wins."""
+def injury_exclusions(rows, week: int | None, as_of: datetime | None = None,
+                      doubtful_policy: str = DOUBTFUL_POLICY) -> dict[str, str]:
+    """gsis_id -> reason for every player the injury report lists as Out (and, under the default policy,
+    Doubtful) for ``week``. ``rows`` is any iterable of mappings with the nflverse column names; rows for
+    other weeks, with no game status, or Questionable are ignored. If a player has several rows for the
+    week the most restrictive wins. ``as_of`` is when the report was read; it is written into each reason."""
     if week is None:
         return {}
+    statuses = excluded_statuses(doubtful_policy)
+    stamp = f" (report read {as_of.astimezone(timezone.utc):%Y-%m-%d %H:%MZ})" if as_of else ""
     out: dict[str, str] = {}
     for r in rows:
         gsis_id, status = r.get("gsis_id"), r.get("report_status")
         if not gsis_id or not isinstance(status, str) or r.get("week") != week:
             continue
-        if status.strip().lower() not in INJURY_EXCLUDED_STATUSES:
+        if status.strip().lower() not in statuses:
             continue
         injury = r.get("report_primary_injury")
         label = status.strip().title() + (f" ({injury})" if isinstance(injury, str) and injury.strip() else "")
         if status.strip().lower() == "out" or gsis_id not in out:
-            out[gsis_id] = f"listed {label} on the week {week} injury report"
+            out[gsis_id] = f"listed {label} on the week {week} injury report{stamp}"
     return out
 
 

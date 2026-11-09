@@ -970,18 +970,74 @@ head-to-head evidence, at least 1,250 graded predictions) and a promotion after
 a failure unless a root cause was approved after that failure; events cannot be
 updated or deleted. 14 tests against a throwaway Postgres. Nothing reads it yet.
 
+*Shadow storage (2026-11-08, migration 0047, not yet applied to production):*
+challengers write to their own tables, `shadow_predictions` and
+`shadow_prediction_grades`, not to `predictions`. This is structural separation:
+no existing reader (`v_graded_predictions`, scorecard, calibration, bankroll, the
+API, the digest) queries those tables, so a challenger cannot reach the site
+without someone deliberately adding a query for it. The database accepts a shadow
+row only for a model version registered as a challenger for that league and
+market and not since retired or promoted, and only before kickoff; rows and
+grades are immutable. `src/evaluation/shadow.py` writes, grades (with the ledger's
+own `grade_prediction`, so a challenger is judged by the champion's rules) and
+loads matched rows for `head_to_head`. `route_cohort` now also withholds a
+cohort's primary output, with reasons and a message, when the champion's inputs
+are invalid or its source rights are not cleared, and never falls back to a
+shadow. Each cohort is routed on its own, so one failure does not roll back the
+others. Tests: 5 more routing tests and 8 database tests for the shadow tables.
+Nothing calls these functions from a job: no model is registered and no CronJob
+writes or grades shadows.
+
+*Draft failure classes:* `FAILURE_CLASSES` in `promotion.py` (CALIBRATION,
+COVERAGE, SOURCE_RIGHTS, INCOMPLETE_EVIDENCE, INPUT_DATA, OTHER) comes from the
+2026-11-05 audit's Round 7 list. It is a proposal, not an approved taxonomy; the
+database still stores `root_cause_category` as free text.
+
 **Not implemented (the ticket stays open):**
-1. ~~Storage~~ done as migration 0046 (not yet applied to production; apply with
-   `scripts/migrate.py`). It is inert until step 2 reads it.
-2. Routing in the slate jobs: serve the champion, run shadows to a separate
-   record that the public views exclude, and suspend a cohort with no reliable
-   approved champion. This changes production and needs a deploy.
-3. The shadow-versus-ledger separation for `v_graded_predictions` and the
-   calibration views.
-4. The public table and the root-cause taxonomy.
+1. ~~Storage~~ migration 0046 (applied 2026-10-29). Inert until step 2 reads it.
+2. Routing in the slate jobs: read `cohort_route`, write challengers through
+   `record_shadow_prediction`, grade them in a job, and suspend a cohort with no
+   reliable approved champion. This changes production and needs a deploy, and
+   first an owner decision on which model version is the champion of each live
+   league and market (initial `CHAMPION_ASSIGNED` events).
+3. ~~Shadow separation~~ done structurally by migration 0047, pending apply.
+4. The public champion-versus-challenger table, and an approved root-cause taxonomy.
 5. Independent validation of the head-to-head method (the bootstrap here is a
    standard paired cluster bootstrap, not yet externally reviewed).
 
 **Consequences:** Today there is exactly one model per cohort, so behaviour is
 unchanged. The functions are the contract for later work; nothing here can
 promote a model by accident.
+
+## ADR-022: NFL injury-report gate: Out is excluded; Doubtful is a named, recorded policy; the as-of is our read time
+
+**Status:** Accepted for implementation 2026-11-08 (owner approval 2026-10-25, #32: "Out excluded; Doubtful handled as
+a separate documented policy with as-of timestamps"). Not deployed.
+
+**Context:** The injury-report gate (merged, ticket `6hhrVmC7HwQGQvj7`) skipped both Out and Doubtful without saying
+why, and recorded no time. nflverse `import_injuries` rows carry no publication timestamp (checked 2026-11-08: columns
+are season, week, team, gsis_id, position, names, report and practice injury and status; nothing dated), so a
+designation cannot be placed in time from the data itself.
+
+**Decision:**
+1. **Out** is always skipped.
+2. **Doubtful** follows a named policy, `exclude` (default) or `keep`, set with `generate_nfl_slate.py
+   --doubtful-policy` and echoed in code as `DOUBTFUL_POLICY`. An unknown value is an error, not a silent default.
+   `exclude` is the default because of the evidence below; `keep` exists so the choice can be compared and reversed
+   without a code change.
+3. **As-of** is the moment the slate read the report (UTC), written into every exclusion reason. A designation
+   published after that moment is not known to that slate. Questionable, practice-only and missing statuses never
+   exclude anyone; a load failure still falls back to the roster gate with a warning.
+
+**Evidence (read-only, 2026-11-08):** nflverse injuries against `player_match_stats_nfl`, regular-season weeks of 2024
+and 2026: Out 0 of 1,679 appear in the game's stats; Doubtful 0 of 233 (190 in 2024, 43 in 2026; by position WR 32, CB
+30, RB 30, LB 27); Questionable 15% of 2,054. Limits: the table stores recorded stat lines only, so "appears"
+understates real play, and our 2025 season is not in the table. This supports treating Doubtful like Out for this
+table's purposes; it is not a general play rate.
+
+**Not done:** the re-check in the props final pass (within 2h of kickoff), which is what actually closes the gap
+because slates lock three days out and Friday designations are not yet published then; storing exclusions as rows
+(they are logged in the slate output only); a lower-confidence flag for Questionable.
+
+**Consequences:** Behaviour on a deploy is unchanged under the default (both statuses were already excluded); what
+changes is that the policy is explicit, reversible and time-stamped in the log.
