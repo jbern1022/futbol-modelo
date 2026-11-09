@@ -8,14 +8,14 @@ against the current position (ADR-017 on 2026-10-13, ADR-020 on 2026-10-25, ADR-
 
 **This is a reading, not a decision.** Nothing here changes a rule; every row marked CONFLICT or NOT IN CURRENT DOCS needs the owner.
 Code claims are from a search of `src`, `scripts`, `api`, `sql` and the live predictions table on 2026-11-08 and say "not found", not
-"does not exist". Nothing was checked on the live website.
+"does not exist". The live website was checked only for row 2c (home and track-record pages, 2026-11-08).
 
 | # | Section of the 2026-10-05 text | Current position | Status |
 |---|---|---|---|
 | 1 | **Research success** (reproducible, immutable, calibrated, beats baselines, no metric hides a failure) | `RESEARCH_CHARTER.md`, ADR-017 ("Calibration, Brier/log loss, benchmark performance and sample size remain mandatory context") | SAME in substance |
 | 2 | **Accuracy objectives**: >=80% raw accuracy per league and per prop | ADR-020 (2026-10-25): the 80% goal became a calibration goal, tolerance +/-5 then +/-3 points. ADR-017 is marked partly superseded | SUPERSEDED by ADR-020 |
 | 2b | ...and "a league or prop cannot earn success from accuracy alone: it must also show **positive skill versus its predefined benchmark**" | The idea survives as "benchmark performance remains mandatory context" (ADR-017/020); no rule requiring positive skill for a designation was found | PARTLY CARRIED; the hard requirement is not in the current docs |
-| 2c | **Public accuracy claims must show the denominator and scope** (accuracy, N, league, market, model version, cohort); standalone "84% accurate" prohibited | No such rule found in the current docs or code (`CLAIMS.md` maps claims to tests but does not state it) | NOT IN CURRENT DOCS. Whether the live site complies was not checked |
+| 2c | **Public accuracy claims must show the denominator and scope** (accuracy, N, league, market, model version, cohort); standalone "84% accurate" prohibited | No such rule found in the current docs or code (`CLAIMS.md` maps claims to tests but does not state it) | NOT IN CURRENT DOCS as a written rule. Live site, partly checked 2026-11-08 (home page and `/track-record` fetched, text read): the home headline pairs the hit rate with its denominator and scope ("Graded predictions 11,171 ... Hit rate, 60-75% confidence band 65.2 %"), and the track-record table lists N, stated and realized rate by sport, league, season and market. That is consistent with the rule on those two pages. Not seen in the text read: model version, evaluation cohort and, for props, the frozen benchmark. Other pages and the README were not checked |
 | 3 | **Evidence gates** 350 / 750 / 1,250 | ADR-017, ADR-020, `src/evaluation/evidence.py` | SAME |
 | 3b | ...cohort **capped at three completed seasons**; N 750-1,249 may be "Strong Evidence", only N>=1,250 "Mature" | The cap and the "Strong Evidence" label were not found. ADR-020 uses "Insufficient Evidence" below the gates | NOT IN CURRENT DOCS |
 | 3c | Historical walk-forward never counts toward the live gate | ADR-017 | SAME |
@@ -37,7 +37,7 @@ Code claims are from a search of `src`, `scripts`, `api`, `sql` and the live pre
 2. **Challenger gate (row 9).** Confirm 1,250 (ADR-021) over 350.
 3. **Status thresholds (row 4).** Keep 50% / 5% / 60% as the On Track, At Risk, Projected Failure and recovery levels under the calibration-based estimator, or define new ones.
 4. **Frozen benchmark and positive-skill requirement (rows 2b, 7).** In force or not; neither exists in code.
-5. **Public claim format (row 2c).** In force or not; if in force, a check of the live site is outstanding.
+5. **Public claim format (row 2c).** In force or not. The two pages checked already show N and scope; model version, cohort and benchmark are not shown there, and the other pages are unchecked.
 6. **Three-season cohort cap and the "Strong Evidence" label (row 3b).**
 
 None of this changes the evidence gates, the immutability rules or ADR-020's calibration goal.
