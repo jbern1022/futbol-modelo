@@ -174,3 +174,4 @@ specific readership/usage milestone) is genuinely your call.
   document builds on rather than duplicates.
 
 - `docs/archive/RESEARCH_SUCCESS_CRITERIA_github_2026-10-05.md` — the version published on the public GitHub repository on 2026-10-05, archived verbatim (not reconciled with this document; see its header)
+- `docs/RESEARCH_CRITERIA_RECONCILIATION_2026-11-08.md` — section-by-section classification of the archived 2026-10-05 text against the current rules, with the open owner questions
