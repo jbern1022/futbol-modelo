@@ -81,7 +81,10 @@ factors); its coverage for the older European seasons was not checked here.
 - Per-row source of `team_match_stats.xg` for EPL and SERIE_A (no `by_source` rows; inferred from match origin).
 - Per-row source of `player_match_stats.xg`, key passes and other player fields.
 - Whether FBref still publishes the fields loaded (fbref.com returned 403 to the tools used earlier).
-- Four extra LA_LIGA 2025-26 matches (384 vs 380) that are not Understat-created; not investigated.
+- (Resolved 2026-11-08.) The four extra LA_LIGA 2025-26 matches (384 vs 380) are API-Football-created copies of matches the
+  Understat loader had already created; they carry `status = 'duplicate'` (Athletic-Osasuna, Mallorca-Valencia, Barcelona-Betis,
+  Valencia-Oviedo). Every feature builder filters on `status = 'final'`, so they have no feature rows and no predictions; they
+  leave 8 team-stats and 126 player-stats rows that nothing reads.
 - Downstream use outside this repository (published copies, the GitHub mirror, cached pages).
 
 ## 7. Method
