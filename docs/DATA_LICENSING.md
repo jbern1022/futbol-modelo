@@ -6,6 +6,27 @@ guessed. Flagged gaps below need a real terms-of-service read before
 this register can be called complete — see "Open gaps." Understat's
 terms were checked on 2026-10-16 (gap 1a); the other gaps are unchanged.
 
+## Status update, 2026-11-08 (added; the text above and below keeps its original dates)
+
+This register is **still not a clearance**: nothing below says any FBref or Understat record is licensed for the way it
+is used. What changed since the draft above:
+
+- **Owner resolutions.** FBref (2026-10-26): no further automated FBref loads without permission; inventory sourced records
+  and dependencies, seek written permission if useful, prioritize permitted replacement, preserve existing records pending
+  review. Understat (2026-10-26, 2026-10-29, 2026-11-05): ADR-019 stays (no new Understat leagues); preserve existing records
+  and prediction history; freeze new Understat-dependent promotions; progressively and versionedly replace historical
+  Understat data by league/season/market with permitted sources, with a validated goals-only fallback where no permitted xG
+  exists; no outreach to Understat now, no deletion, no risk acceptance.
+- **Automation (verified 2026-11-08).** No production CronJob references Understat, FBref or soccerdata. Their loaders
+  (`load_fbref`, Understat shots, `run_historical_fbref_backfill.sh`) remain in the repository as manual tools only.
+- **Lineage and dependencies.** What is stored from each source, which models and live outputs depend on it, and the
+  prediction history that carries it are in `docs/DATA_SOURCE_DEPENDENCIES_2026-11-08.md`. The most consequential
+  finding: the live in-play remaining-goals curve and the red-card factors are constants derived from Understat goal
+  minutes and shots, and the API-Football xG scale factors (1.108, 1.095) were derived by comparison with Understat.
+- **API-Football rows.** On 2026-11-08 API-Football goalkeeper saves and goals conceded were written into FBref-origin
+  EPL player rows (2021-22, 2022-23, 2025-26), so those rows now have mixed provenance.
+- **Unchanged.** Gaps 1a and 1b below, and every other open gap, are as they were.
+
 ## Inventory
 
 | Source | Used for | Access | Update frequency | Attribution required? | Redistribution/commercial-use notes |

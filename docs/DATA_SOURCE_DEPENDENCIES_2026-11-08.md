@@ -72,7 +72,8 @@ onward** and **2021-22 and 2022-23 would have none**; for those seasons the Roun
 validated, versioned goals-only fallback, `models.xg_blend.rating_model_choice`). API xG is on a different scale
 from Understat (x1.108), and each replacement changes the model, so it needs the registry-first validation and
 the owner's go-ahead. See also `docs/DATA_ALTERNATIVES_XG_2026-10.md`.
-For the in-play constants, goal minutes are available from API events for all seasons loaded.
+For the in-play constants, API-Football `fixtures/events` carries goal minutes (already used for the MLS and Bundesliga red-card
+factors); its coverage for the older European seasons was not checked here.
 
 ## 6. Unknowns (not verified here)
 
