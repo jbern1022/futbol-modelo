@@ -986,6 +986,12 @@ CREATE TABLE IF NOT EXISTS team_fixtures (
     is_home        BOOLEAN NOT NULL,
     status_short   TEXT,
     fetched_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- Opponent and venue (migration 0048); NULL = not fetched yet.
+    opponent_api_team_id INT,
+    opponent_name        TEXT,
+    api_venue_id         INT,
+    venue_name           TEXT,
+    venue_city           TEXT,
     PRIMARY KEY (team_id, api_fixture_id)
 );
 
