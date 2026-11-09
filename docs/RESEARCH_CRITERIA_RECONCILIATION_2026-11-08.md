@@ -30,6 +30,7 @@ Code claims are from a search of `src`, `scripts`, `api`, `sql` and the live pre
 | 11 | **Symmetric public evidence** for every promotion and retirement; failed challengers stay public | Public champion-vs-challenger table is not built (ADR-021 "still open") | NOT IMPLEMENTED |
 | 12 | **Preregistration** before the first graded prediction of a confirmatory experiment; exploratory findings labelled and confirmed on an untouched cohort | `docs/EXPERIMENT_REGISTRY.md` and the registry-first practice | SAME |
 | 13 | **Project-level interpretation**: forecasting research platform, not a betting-tip product; benchmark hierarchy naive, incumbent, market | `RESEARCH_CHARTER.md` ("not a betting-tip product"); the three-level benchmark hierarchy is not stated as such | PARTLY CARRIED |
+| 14 | (ADR-017 left open: "whether `v_calibration`, the Track Record page or any job applies the 350 gate or the status vocabulary has not been checked") | **Checked 2026-11-08 on the live `/track-record` page (text read):** it applies none of it. No 350 / 750 / 1,250 gating, no Insufficient Evidence / On Track / At Risk / Projected Failure labels, no tolerance. The only guard is a warning for rows with **fewer than 5** predictions. Rows with N=15 or N=45 are shown beside N=457 without a status. The page also states in its header "Data from FBref, Understat, and API-Football." | NOT IMPLEMENTED on the page (ADR-020 left it as a product decision). Not checked: the `v_calibration` view and any job |
 
 ## What I would put to the owner (short list)
 
@@ -39,5 +40,6 @@ Code claims are from a search of `src`, `scripts`, `api`, `sql` and the live pre
 4. **Frozen benchmark and positive-skill requirement (rows 2b, 7).** In force or not; neither exists in code.
 5. **Public claim format (row 2c).** In force or not. The two pages checked already show N and scope; model version, cohort and benchmark are not shown there, and the other pages are unchecked.
 6. **Three-season cohort cap and the "Strong Evidence" label (row 3b).**
+7. **Track Record page (row 14).** Show the evidence status (gates, Insufficient Evidence, tolerance) on the page, or keep the plain table with its under-5 warning? Today a 15-prediction row is displayed like a 457-prediction one. Separately: the page credits FBref and Understat publicly while their rights are unresolved.
 
 None of this changes the evidence gates, the immutability rules or ADR-020's calibration goal.
