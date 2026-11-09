@@ -1,0 +1,114 @@
+team_id,team,competition,venue,city,country_code,latitude,longitude,matched,admin1,population,n_candidates,spread_km,status
+177611,1. FC Heidenheim,Bundesliga,Voith-Arena,Heidenheim an der Brenz,DE,48.67798,10.15162,Heidenheim,Baden-Wurttemberg,50067,1,0.0,OK
+177607,1. FC Köln,Bundesliga,RheinEnergieStadion,Cologne,DE,50.93333,6.95,Cologne,North Rhine-Westphalia,1024621,1,0.0,OK
+177596,1899 Hoffenheim,Bundesliga,PreZero Arena,Sinsheim,DE,49.2529,8.87867,Sinsheim,Baden-Wurttemberg,37036,1,0.0,OK
+106734,Alaves,La Liga,Estadio de Mendizorroza,Vitoria-Gasteiz,ES,42.84998,-2.67268,Vitoria-Gasteiz,Basque Country,257407,1,0.0,OK
+177338,Almeria,La Liga,Power Horse Stadium,Almería,ES,36.83814,-2.45974,Almería,Andalusia,196851,2,8.0,OK
+177601,Arminia Bielefeld,Bundesliga,SchücoArena,Bielefeld,DE,52.03333,8.53333,Bielefeld,North Rhine-Westphalia,331906,2,7.7,OK
+52552,Arsenal,Premier League,Emirates Stadium,London,GB,51.50853,-0.12574,London,England,8961989,1,0.0,OK
+52566,Aston Villa,Premier League,Villa Park,Birmingham,GB,52.48142,-1.89983,Birmingham,England,1157603,1,0.0,OK
+806,Atalanta,Serie A,Gewiss Stadium,Bergamo,IT,45.69601,9.66721,Bergamo,Lombardy,121200,1,0.0,OK
+106740,Athletic Club,La Liga,San Mamés Barria,Bilbao,ES,43.26271,-2.92528,Bilbao,Basque Country,347342,3,321.6,REVIEWED_OK
+106745,Atletico Madrid,La Liga,Estádio Cívitas Metropolitano,Madrid,ES,40.4165,-3.70256,Madrid,Madrid,3255944,1,0.0,OK
+106737,Barcelona,La Liga,Camp Nou,Barcelona,ES,41.38879,2.15899,Barcelona,Catalonia,1686208,1,0.0,OK
+177600,Bayer Leverkusen,Bundesliga,BayArena,Leverkusen,DE,51.0303,6.98432,Leverkusen,North Rhine-Westphalia,162738,2,2.1,OK
+177592,Bayern Munich,Bundesliga,Allianz Arena,München,DE,48.13743,11.57549,Munich,Bavaria,1505005,6,405.3,REVIEWED_OK
+809,Bologna,Serie A,Stadio Renato Dall'Ara,Bologna,IT,44.49381,11.33875,Bologna,Emilia-Romagna,394843,7,161.3,REVIEWED_OK
+177603,Borussia Dortmund,Bundesliga,Signal Iduna Park,Dortmund,DE,51.51494,7.466,Dortmund,North Rhine-Westphalia,588462,3,10.2,OK
+177591,Borussia Monchengladbach,Bundesliga,BORUSSIA-PARK,Mönchengladbach,DE,51.18539,6.44172,Mönchengladbach,North Rhine-Westphalia,261742,1,0.0,OK
+63088,Bournemouth,Premier League,Vitality Stadium,"Bournemouth, Dorset",GB,50.72048,-1.8795,Bournemouth,England,163600,2,7.1,OK
+52551,Brentford,Premier League,Gtech Community Stadium,"Brentford, Middlesex",GB,51.50853,-0.12574,London,England,8961989,1,0.0,OK
+52554,Brighton,Premier League,The American Express Community Stadium,"Falmer, East Sussex",GB,50.82838,-0.13947,Brighton,England,283870,1,0.0,OK
+52553,Burnley,Premier League,Turf Moor,Burnley,GB,53.8,-2.23333,Burnley,England,149422,4,0.6,OK
+177339,Cadiz,La Liga,Estadio Nuevo Mirandilla,Cádiz,ES,36.52672,-6.2891,Cadiz,Andalusia,116979,1,0.0,OK
+817,Cagliari,Serie A,Unipol Domus,Cagliari,IT,39.23054,9.11917,Cagliari,Sardinia,149257,3,807.3,REVIEWED_OK
+106742,Celta Vigo,La Liga,Abanca-Balaídos,Vigo,ES,42.23282,-8.72264,Vigo,Galicia,293642,2,225.8,REVIEWED_OK
+52555,Chelsea,Premier League,Stamford Bridge,London,GB,51.50853,-0.12574,London,England,8961989,1,0.0,OK
+32433,Como,Serie A,Stadio Giuseppe Sinigaglia,Como,IT,45.80819,9.0832,Como,Lombardy,84808,1,0.0,OK
+106326,Coventry,Premier League,Coventry Building Society Arena,Coventry,GB,52.40656,-1.51217,Coventry,England,345324,1,0.0,OK
+11502,Cremonese,Serie A,Stadio Giovanni Zini,Cremona,IT,45.13325,10.02129,Cremona,Lombardy,71223,1,0.0,OK
+52556,Crystal Palace,Premier League,Selhurst Park,London,GB,51.50853,-0.12574,London,England,8961989,1,0.0,OK
+177360,Deportivo La Coruna,La Liga,Estadio Municipal de Riazor,La Coruna,ES,43.37135,-8.396,A Coruña,Galicia,250438,2,7.9,OK
+177604,Eintracht Frankfurt,Bundesliga,Deutsche Bank Park,Frankfurt am Main,DE,50.11552,8.68417,Frankfurt am Main,Hesse,650000,1,0.0,OK
+106746,Elche,La Liga,Estadio Manuel Martínez Valero,Elche,ES,38.26218,-0.70107,Elche,Valencia,234765,2,119.3,REVIEWED_OK
+801,Empoli,Serie A,Stadio Carlo Castellani – Computer Gross Arena,Empoli,IT,43.71795,10.94758,Empoli,Tuscany,34394,2,258.2,REVIEWED_OK
+106744,Espanyol,La Liga,RCDE Stadium,Cornella de Llobregat,ES,41.35,2.08333,Cornellà de Llobregat,Catalonia,87173,1,0.0,OK
+52557,Everton,Premier League,Goodison Park,Liverpool,GB,53.41058,-2.97794,Liverpool,England,496770,1,0.0,OK
+177595,FC Augsburg,Bundesliga,WWK Arena,Augsburg,DE,48.37154,10.89851,Augsburg,Bavaria,301105,4,693.1,REVIEWED_OK
+177610,FC Schalke 04,Bundesliga,Veltins Arena,Gelsenkirchen,DE,51.50508,7.09654,Gelsenkirchen,North Rhine-Westphalia,270028,2,1.9,OK
+177614,FC St. Pauli,Bundesliga,Millerntor-Stadion,Hamburg,DE,53.55073,9.99302,Hamburg,Free and Hanseatic City of Hamburg,1973896,3,4.3,OK
+177605,FSV Mainz 05,Bundesliga,MEWA ARENA,Mainz,DE,49.98185,8.28008,Mainz,Rhineland-Palatinate,222889,6,104.5,REVIEWED_OK
+814,Fiorentina,Serie A,Stadio Artemio Franchi,Firenze,IT,43.77925,11.24626,Florence,Tuscany,367150,1,0.0,OK
+21930,Frosinone,Serie A,Stadio Benito Stirpe,Frosinone,IT,41.63976,13.34109,Frosinone,Lazio,44505,1,0.0,OK
+63092,Fulham,Premier League,Craven Cottage,London,GB,51.50853,-0.12574,London,England,8961989,1,0.0,OK
+804,Genoa,Serie A,Stadio Comunale Luigi Ferraris,Genova,IT,44.40478,8.94439,Genoa,Liguria,580097,1,0.0,OK
+106743,Getafe,La Liga,Coliseum Alfonso Pérez,Getafe,ES,40.30571,-3.73295,Getafe,Madrid,187525,2,1.5,OK
+106730,Girona,La Liga,Estadi Municipal de Montilivi,Girona,ES,41.98311,2.82493,Girona,Catalonia,100266,2,10.6,OK
+177340,Granada CF,La Liga,Estadio Nuevo Los Cármenes,Granada,ES,37.18817,-3.60667,Granada,Andalusia,233532,1,0.0,OK
+177615,Hamburger SV,Bundesliga,Volksparkstadion,Hamburg,DE,53.55073,9.99302,Hamburg,Free and Hanseatic City of Hamburg,1973896,3,4.3,OK
+177608,Hertha Berlin,Bundesliga,Olympiastadion Berlin,Berlin,DE,52.52437,13.41053,Berlin,State of Berlin,3426354,1,0.0,OK
+177613,Holstein Kiel,Bundesliga,Holstein-Stadion,Kiel,DE,54.32133,10.13489,Kiel,Schleswig-Holstein,252668,2,463.2,REVIEWED_OK
+106327,Hull City,Premier League,MKM Stadium,Hull,GB,53.7446,-0.33525,Hull,England,314018,1,0.0,OK
+803,Inter,Serie A,Stadio Giuseppe Meazza,Milano,IT,45.46427,9.18951,Milan,Lombardy,1371498,1,0.0,OK
+84780,Ipswich Town,Premier League,Portman Road,"Ipswich, Suffolk",GB,52.05917,1.15545,Ipswich,England,178835,1,0.0,OK
+816,Juventus,Serie A,Allianz Stadium,Torino,IT,45.07049,7.68682,Turin,Piedmont,847287,4,4.3,OK
+177317,Las Palmas,La Liga,Estadio de Gran Canaria,Las Palmas de Gran Canaria,ES,28.10178,-15.41573,Las Palmas de Gran Canaria,Canary Islands,383516,1,0.0,OK
+802,Lazio,Serie A,Stadio Olimpico,Roma,IT,41.89193,12.51133,Rome,Lazio,2318895,1,0.0,OK
+11495,Lecce,Serie A,Stadio Ettore Giardiniero - Via del Mare,Lecce,IT,40.35481,18.17244,Lecce,Apulia,80695,3,414.8,REVIEWED_OK
+52562,Leeds United,Premier League,Elland Road,Leeds,GB,53.79648,-1.54785,Leeds,England,536280,2,318.8,REVIEWED_OK
+177318,Leganes,La Liga,Estadio Municipal de Butarque,Leganés,ES,40.32718,-3.7635,Leganés,Madrid,188425,1,0.0,OK
+52559,Leicester City,Premier League,King Power Stadium,"Leicester, Leicestershire",GB,52.6386,-1.13169,Leicester,England,368600,1,0.0,OK
+106735,Levante,La Liga,Estadio Ciudad de Valencia,Valencia,ES,39.47391,-0.37966,Valencia,Valencia,824340,1,0.0,OK
+52564,Liverpool,Premier League,Anfield,Liverpool,GB,53.41058,-2.97794,Liverpool,England,496770,1,0.0,OK
+73497,Luton Town,Premier League,Kenilworth Road,"Luton, Bedfordshire",GB,51.87967,-0.41748,Luton,England,225262,4,261.4,REVIEWED_OK
+177361,Malaga,La Liga,Estadio La Rosaleda,Malaga,ES,36.72016,-4.42034,Málaga,Andalusia,592346,1,0.0,OK
+106736,Mallorca,La Liga,Estadi Mallorca Son Moix,Palma de Mallorca,ES,39.56939,2.65024,Palma,Balearic Islands,438234,1,0.0,OK
+52570,Manchester City,Premier League,Etihad Stadium,Manchester,GB,53.48095,-2.23743,Manchester,England,568996,1,0.0,OK
+52561,Manchester United,Premier League,Old Trafford,Manchester,GB,53.48095,-2.23743,Manchester,England,568996,1,0.0,OK
+820,Milan,Serie A,Stadio Giuseppe Meazza,Milano,IT,45.46427,9.18951,Milan,Lombardy,1371498,1,0.0,OK
+11497,Monza,Serie A,U-Power Stadium,Monza,IT,45.58005,9.27246,Monza,Lombardy,124398,2,132.2,REVIEWED_OK
+811,Napoli,Serie A,Stadio Diego Armando Maradona,Napoli,IT,40.85216,14.26811,Naples,Campania,909048,1,0.0,OK
+52567,Newcastle,Premier League,St. James' Park,Newcastle upon Tyne,GB,54.97328,-1.61396,Newcastle upon Tyne,England,300125,1,0.0,OK
+52563,Norwich City,Premier League,Carrow Road,"Norwich, Norfolk",GB,52.62783,1.29834,Norwich,England,143135,1,0.0,OK
+63097,Nottingham Forest,Premier League,The City Ground,"Nottingham, Nottinghamshire",GB,52.9536,-1.15047,Nottingham,England,323632,1,0.0,OK
+106749,Osasuna,La Liga,Estadio El Sadar,Iruñea,ES,42.81687,-1.64323,Pamplona,Navarre,208243,1,0.0,OK
+32422,Parma,Serie A,Stadio Ennio Tardini,Parma,IT,44.79935,10.32618,Parma,Emilia-Romagna,198292,1,0.0,OK
+42427,Pisa,Serie A,Arena Garibaldi - Stadio Romeo Anconetani,Pisa,IT,43.70853,10.4036,Pisa,Tuscany,109960,1,0.0,OK
+177606,RB Leipzig,Bundesliga,Red Bull Arena,Leipzig,DE,51.33962,12.37129,Leipzig,Saxony,504971,7,5.3,OK
+177359,Racing Santander,La Liga,Estadio El Sardinero,Santander,ES,43.46589,-3.80493,Santander,Cantabria,173635,1,0.0,OK
+106731,Rayo Vallecano,La Liga,Estadio de Vallecas,Madrid,ES,40.4165,-3.70256,Madrid,Madrid,3255944,1,0.0,OK
+106747,Real Betis,La Liga,Estadio Benito Villamarín,Sevilla,ES,37.38283,-5.97317,Seville,Andalusia,686741,1,0.0,OK
+106748,Real Madrid,La Liga,Estadio Santiago Bernabéu,Madrid,ES,40.4165,-3.70256,Madrid,Madrid,3255944,1,0.0,OK
+106733,Real Oviedo,La Liga,Estadio Nuevo Carlos Tartiere,Oviedo,ES,43.36029,-5.84476,Oviedo,Principality of Asturias,220027,1,0.0,OK
+106739,Real Sociedad,La Liga,Reale Arena,Donostia-San Sebastián,ES,43.31283,-1.97499,Donostia / San Sebastian,Basque Country,185357,1,0.0,OK
+813,Roma,Serie A,Stadio Olimpico,Roma,IT,41.89193,12.51133,Rome,Lazio,2318895,1,0.0,OK
+177602,SC Freiburg,Bundesliga,Europa-Park Stadion,Freiburg im Breisgau,DE,47.9959,7.85222,Freiburg im Breisgau,Baden-Wurttemberg,237460,2,3.4,OK
+177762,SC Paderborn 07,Bundesliga,Home Deluxe Arena,Paderborn,DE,51.71905,8.75439,Paderborn,North Rhine-Westphalia,142161,4,15.8,OK
+177612,SV Darmstadt 98,Bundesliga,Merck-Stadion am Böllenfalltor,Darmstadt,DE,49.87167,8.65027,Darmstadt,Hesse,167029,1,0.0,OK
+177763,SV Elversberg,Bundesliga,Waldstadion Kaiserlinde,Spiesen-Elversberg,DE,49.31667,7.13333,Spiesen-Elversberg,Saarland,14570,1,0.0,OK
+810,Salernitana,Serie A,Stadio Arechi,Salerno,IT,40.67545,14.79328,Salerno,Campania,125797,3,659.4,REVIEWED_OK
+819,Sampdoria,Serie A,Stadio Comunale Luigi Ferraris,Genova,IT,44.40478,8.94439,Genoa,Liguria,580097,1,0.0,OK
+105720,San Diego,Major League Soccer,Snapdragon Stadium,San Diego,US,32.71571,-117.16472,San Diego,California,1404452,2,1896.5,REVIEWED_OK
+808,Sassuolo,Serie A,MAPEI Stadium - Città del Tricolore,Reggio Emilia,IT,44.69825,10.63125,Reggio Emilia,Emilia-Romagna,171944,1,0.0,OK
+106741,Sevilla,La Liga,Estadio Ramón Sánchez Pizjuán,Sevilla,ES,37.38283,-5.97317,Seville,Andalusia,686741,1,0.0,OK
+73502,Sheffield United,Premier League,Bramall Lane,Sheffield,GB,53.38297,-1.4659,Sheffield,England,556500,1,0.0,OK
+52558,Southampton,Premier League,St. Mary's Stadium,"Southampton, Hampshire",GB,50.90395,-1.40428,Southampton,England,269781,1,0.0,OK
+177598,SpVgg Greuther Furth,Bundesliga,Sportpark Ronhof Thomas Sommer,Fürth,DE,49.47593,10.98856,Fürth,Bavaria,132036,4,160.1,REVIEWED_OK
+818,Spezia,Serie A,Stadio Alberto Picco,La Spezia,IT,44.103,9.82375,La Spezia,Liguria,93288,1,0.0,OK
+95418,Sunderland,Premier League,Stadium of Light,Sunderland,GB,54.90465,-1.38222,Sunderland,England,170134,3,122.9,REVIEWED_OK
+805,Torino,Serie A,Stadio Olimpico Grande Torino,Torino,IT,45.07049,7.68682,Turin,Piedmont,847287,4,4.3,OK
+52569,Tottenham,Premier League,Tottenham Hotspur Stadium,London,GB,51.50853,-0.12574,London,England,8961989,1,0.0,OK
+815,Udinese,Serie A,Bluenergy Stadium,Udine,IT,46.0693,13.23715,Udine,Friuli Venezia Giulia,100170,4,5.9,OK
+177599,Union Berlin,Bundesliga,Stadion An der Alten Försterei,Berlin,DE,52.52437,13.41053,Berlin,State of Berlin,3426354,1,0.0,OK
+106738,Valencia,La Liga,Estadio de Mestalla,Valencia,ES,39.47391,-0.37966,Valencia,Valencia,824340,1,0.0,OK
+177319,Valladolid,La Liga,Estadio Municipal José Zorrilla,Valladolid,ES,41.65541,-4.72353,Valladolid,Castille and León,300618,1,0.0,OK
+812,Venezia,Serie A,Stadio Pier Luigi Penzo,Venezia,IT,45.43713,12.33265,Venice,Veneto,51298,1,0.0,OK
+807,Verona,Serie A,Stadio Marcantonio Bentegodi,Verona,IT,45.43854,10.9938,Verona,Veneto,258031,1,0.0,OK
+177597,VfB Stuttgart,Bundesliga,MHPArena,Stuttgart,DE,48.78232,9.17702,Stuttgart,Baden-Wurttemberg,612663,6,2.4,OK
+177594,VfL Bochum,Bundesliga,Vonovia Ruhrstadion,Bochum,DE,51.48165,7.21648,Bochum,North Rhine-Westphalia,385729,2,6.7,OK
+177593,VfL Wolfsburg,Bundesliga,Volkswagen Arena,Wolfsburg,DE,52.4236,10.77597,Wolfsburg,Lower Saxony,123064,3,169.4,REVIEWED_OK
+106732,Villarreal,La Liga,Estadio de la Cerámica,Villarreal,ES,39.9383,-0.10087,Vila-real,Valencia,50577,1,0.0,OK
+52565,Watford,Premier League,Vicarage Road,Watford,GB,51.65531,-0.39602,Watford,England,125707,4,88.5,REVIEWED_OK
+177609,Werder Bremen,Bundesliga,Weserstadion,Bremen,DE,53.07582,8.80717,Bremen,Free Hanseatic City of Bremen,546501,1,0.0,OK
+52568,West Ham,Premier League,London Stadium,London,GB,51.50853,-0.12574,London,England,8961989,1,0.0,OK
+52560,Wolves,Premier League,Molineux Stadium,"Wolverhampton, West Midlands",GB,52.58547,-2.12296,Wolverhampton,England,263700,2,12.1,OK
