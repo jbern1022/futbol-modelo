@@ -32,8 +32,8 @@ permitted sources, no deletion).
 | `player_match_stats` rows whose player has an FBref id and no API id | FBref | EPL 2021-22: 10,100; 2022-23: 10,811; 2025-26: 8,219 |
 | `teams.fbref_id`, `teams.understat_id` | n/a | 0 of 252 teams (name maps in `src/ingestion/entities.py` are used instead) |
 
-**Mixed provenance created on 2026-11-08:** the goalkeeper-saves backfill wrote API-Football saves and goals conceded
-into 2,295 of those FBref-origin EPL `player_match_stats` rows (2021-22, 2022-23, 2025-26). Those rows are now partly
+**Mixed provenance created on 2026-11-08:** the goalkeeper-saves backfill wrote API-Football goals conceded into 2,295
+and saves into 2,113 goalkeeper rows of those FBref-origin EPL seasons (2021-22, 2022-23, 2025-26). Those rows are now partly
 FBref (identity, minutes, shots) and partly API-Football (saves, goals conceded). The saves are the permitted part; the
 rest of each row is unchanged.
 
@@ -63,12 +63,15 @@ SERIE_A 1,200); props predictions from models trained with xG features: CARDS 44
 
 ## 5. What could replace Understat, by league and season (coverage facts, not a decision)
 
-From the 2026-10-14 findings and `docs/DATA_ALTERNATIVES_XG_2026-10.md`: API-Football `expected_goals` is clean from
-2023-24 for the four leagues, partial in 2022-23 (BUNDESLIGA/Ligue 1 2 of 3 sampled, others 0 of 3), and absent in
-2021-22. So a permitted-source xG history would cover **2023-24 onward** for EPL, SERIE_A, LA_LIGA and BUNDESLIGA, with
-**2021-22 and 2022-23 having no permitted xG**; for those seasons the Round 6 rule applies (separately validated,
-versioned goals-only fallback, `models.xg_blend.rating_model_choice`). API xG is on a different scale from Understat
-(x1.108), and each replacement changes the model, so it needs the registry-first validation and the owner's go-ahead.
+From the 2026-10-14 findings (spot checks of 3 matches per season, so indicative, not a coverage rate): API-Football
+`expected_goals` was clean from 2023-24 for the Bundesliga, Ligue 1 and Eredivisie, partial in 2022-23 (2 of 3 for
+the first two, 0 of 3 for the Eredivisie) and absent in 2021-22. **For EPL, SERIE_A and LA_LIGA the earlier-season
+coverage was not checked here**; the 1.108 scale was measured on matches that have both sources (registry
+2026-10-03). If those leagues behave like the Bundesliga, a permitted-source xG history would cover **2023-24
+onward** and **2021-22 and 2022-23 would have none**; for those seasons the Round 6 rule applies (separately
+validated, versioned goals-only fallback, `models.xg_blend.rating_model_choice`). API xG is on a different scale
+from Understat (x1.108), and each replacement changes the model, so it needs the registry-first validation and
+the owner's go-ahead. See also `docs/DATA_ALTERNATIVES_XG_2026-10.md`.
 For the in-play constants, goal minutes are available from API events for all seasons loaded.
 
 ## 6. Unknowns (not verified here)
