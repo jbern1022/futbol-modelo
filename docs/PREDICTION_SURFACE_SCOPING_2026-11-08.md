@@ -63,9 +63,12 @@ one migration, no new model, and it exercises the whole new-market path (constra
 ## 4. Policy consequences (for the owner, not engineering choices)
 
 - **No abstention changes the evidence picture.** Today a prediction is emitted only inside a probability band
-  (`TARGET_BAND = (0.60, 0.75)`; props over 0.55-0.80, under 0.20-0.45). Emitting every line fills the tails (a "5+ goals" line is
-  about 3% likely), which gives calibration evidence in the 0-10% and 90-100% bands that does not exist today, but those bands are
-  trivially easy to look calibrated in and need their own reading under ADR-020's +/-5 and +/-3 point tolerances.
+  (`TARGET_BAND = (0.60, 0.75)`; props over 0.55-0.80, under 0.20-0.45). Emitting every line fills the tails, which adds
+  calibration evidence in bands that have almost none today. Measured base rates (four leagues, 2021-22 to 2025-26): 2+ game goals in
+  77.2% of matches, 5+ in 15.5%; one team scoring 3+ in 17.1% and 4+ in 6.3%; a clean sheet in 25.9% of team-matches. Bands near the
+  ends have different precision than the middle ones (the interval half-width shrinks as the rate moves away from 50% at a given
+  n), so ADR-020's +/-5 and +/-3 point tolerances would need to be read band by band; ADR-020 already requires the interval to be
+  reported next to each band.
 - **Predictions from one match are strongly dependent.** With about 63 per fixture instead of about 24, the gates counted in
   *predictions* (350 / 750 / 1,250) would be reached sooner on paper while the independent information per match grows much more
   slowly. The approved projected-failure method already keeps predictions from the same match together; the gates themselves would
