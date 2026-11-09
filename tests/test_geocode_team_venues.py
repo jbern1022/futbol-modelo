@@ -61,3 +61,9 @@ def test_status_flags_small_places_before_ambiguity():
 
 def test_haversine_known_distance():
     assert abs(haversine_km(51.5074, -0.1278, 48.8566, 2.3522) - 343.5) < 3      # London to Paris
+
+
+def test_country_is_stored_as_a_name_like_the_existing_mls_rows_not_an_iso_code():
+    from geocode_team_venues import COUNTRY_NAME
+    assert COUNTRY_NAME["US"] == "USA" and COUNTRY_NAME["CA"] == "Canada" and COUNTRY_NAME["GB"] == "England"
+    assert set(COUNTRY_NAME) >= {"GB", "IT", "ES", "DE", "US", "CA"}

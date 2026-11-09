@@ -69,6 +69,9 @@ def home_venues(rows: list[tuple]) -> dict[int, dict]:
     return best
 
 
+COUNTRY_NAME = {"GB": "England", "IT": "Italy", "ES": "Spain", "DE": "Germany", "US": "USA", "CA": "Canada"}
+
+
 def country_code(competition: str, city: str) -> str:
     iso = DOMESTIC[competition][0]
     if iso == "US" and any(r in city.lower() for r in CA_REGIONS):
@@ -164,7 +167,7 @@ def main() -> None:
                 continue
             cur.execute("""INSERT INTO futbol.team_venues (team_id, venue_name, city, country, latitude, longitude)
                            VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (team_id) DO NOTHING""",
-                        (int(r["team_id"]), r["venue"], r["city"], r["country_code"],
+                        (int(r["team_id"]), r["venue"], r["city"], COUNTRY_NAME[r["country_code"]],
                          float(r["latitude"]), float(r["longitude"])))
             done += cur.rowcount
     conn.commit()

@@ -84,8 +84,12 @@ def fetch_venue_weather(conn) -> pd.DataFrame:
         print(f"Loading cached weather from {WEATHER_CACHE}")
         return pd.read_parquet(WEATHER_CACHE)
 
+    # MLS only (the documented pilot scope). team_venues also holds the other leagues' clubs since 2026-11-08.
     venues = pd.read_sql(
-        "SELECT team_id, latitude, longitude FROM futbol.team_venues", conn)
+        """SELECT v.team_id, v.latitude, v.longitude FROM futbol.team_venues v
+           WHERE v.team_id IN (SELECT m.home_team_id FROM futbol.matches m
+                               JOIN futbol.seasons s ON s.season_id = m.season_id
+                               JOIN futbol.leagues l ON l.league_id = s.league_id WHERE l.code = 'MLS')""", conn)
     frames = []
     for i, v in venues.iterrows():
         for attempt in range(5):
@@ -131,7 +135,11 @@ def main():
 
     conn = psycopg2.connect(DSN)
     df = pd.read_sql(Q, conn, params=())
-    n_venues = pd.read_sql('SELECT count(*) FROM futbol.team_venues', conn).iloc[0, 0]
+    n_venues = pd.read_sql("""SELECT count(*) FROM futbol.team_venues v WHERE v.team_id IN (
+                                  SELECT m.home_team_id FROM futbol.matches m
+                                  JOIN futbol.seasons s ON s.season_id = m.season_id
+                                  JOIN futbol.leagues l ON l.league_id = s.league_id WHERE l.code = 'MLS')""",
+                           conn).iloc[0, 0]
     print(f"Fetching historical weather for {n_venues} venues...")
     weather = fetch_venue_weather(conn)
     conn.close()
