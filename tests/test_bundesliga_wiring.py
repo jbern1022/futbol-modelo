@@ -10,7 +10,6 @@ validated result first have not been switched on by accident. Remove the
 xG blend, API xG fill, in-play share and red-card factors are validated.
 """
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -42,8 +41,14 @@ def test_deploy_script_patches_the_new_cronjob_image():
 
 def test_bundesliga_is_last_in_the_slate_and_odds_chains_so_it_cannot_block_others():
     slate = _doc("futbol-auto-slate")
-    assert slate.rstrip().endswith("python scripts/auto_slate.py --league BUNDESLIGA --days 3") or \
-        re.search(r"auto_slate\.py --league BUNDESLIGA --days 3\s*\n(?:\s*#.*\n|\s*env:|\s*-\s)", slate)
+    # Originally "Bundesliga is the textually last link of an && chain" so a failure could not block other leagues.
+    # Since 2026-12-02 every slate step runs independently (a failing NFL slate had skipped Bundesliga for five
+    # days), so the property is: Bundesliga runs through the same fail-at-the-end wrapper as the rest.
+    assert "step python scripts/auto_slate.py --league BUNDESLIGA --days 3" in slate
+    assert "exit $failed" in slate
+    code = [ln for ln in slate.split("wait_for_pipeline_success")[1].split("env:")[0].splitlines()
+            if not ln.strip().startswith("#")]
+    assert not any("&&" in ln for ln in code)
     assert slate.index("generate_nfl_slate.py") < slate.index("--league BUNDESLIGA")
     for name, days in (("futbol-odds-daily", 7), ("futbol-odds-intraday", 1)):
         doc = _doc(name)
