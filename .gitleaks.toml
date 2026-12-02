@@ -1,0 +1,12 @@
+# Secret scan config (CI step `gitleaks`, .woodpecker.yml). Extends gitleaks' default ruleset.
+title = "futbol-modelo"
+
+[extend]
+useDefault = true
+
+# k8s/futbol-secrets.sealed.yaml is a Bitnami SealedSecret: every value under spec.encryptedData is ciphertext that
+# only the cluster's controller can decrypt, so it is MEANT to be committed (checked 2026-12-02: kind SealedSecret,
+# values are base64 ciphertext starting "Ag"). Allowlisted by exact path only; any other file is still scanned.
+[[allowlists]]
+description = "Bitnami SealedSecret ciphertext, safe to commit"
+paths = ['''(^|/)k8s/futbol-secrets\.sealed\.yaml$''']
