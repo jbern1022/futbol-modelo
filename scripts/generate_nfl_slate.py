@@ -38,10 +38,10 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-import nfl_data_py as nfl
 import pandas as pd
 import psycopg2
 
+from ingestion.nfl_schedule import import_schedules  # nfl_data_py's version reads a dead URL
 from models.nfl_player_props import candidate_lines as player_candidate_lines
 from models.nfl_player_props import (DOUBTFUL_POLICIES, DOUBTFUL_POLICY, current_depth_chart,
                                      current_injury_report, current_roster_status,
@@ -111,7 +111,7 @@ def _market_lines(season: int) -> dict[str, dict]:
     """Fresh pull, keyed by nflverse's own game_id -- market lines are
     only published closer to kickoff, so this window's lines are always
     read live rather than from whatever was stored at ingestion time."""
-    df = nfl.import_schedules([season])
+    df = import_schedules([season])
     lines = {}
     for _, row in df.iterrows():
         lines[row["game_id"]] = {

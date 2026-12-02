@@ -195,8 +195,8 @@ def current_roster_status(season: int) -> dict[str, tuple[str, str]]:
     reserve-list designations (RES + R01 = IR, R04 = PUP, R05 = NFI), so
     it catches a player the depth chart still lists. Weekly rosters call
     the gsis id ``player_id``."""
-    import nfl_data_py as nfl
-    r = nfl.import_weekly_rosters([season])
+    from ingestion.nfl_schedule import import_weekly_rosters  # nfl_data_py's version reads a dead URL
+    r = import_weekly_rosters([season])
     r = r[r["week"] == r["week"].max()]
     return {row.player_id: (row.status, row.status_description_abbr)
             for row in r.itertuples() if row.player_id}

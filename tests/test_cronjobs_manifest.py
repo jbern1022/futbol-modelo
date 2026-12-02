@@ -25,7 +25,7 @@ def _script(name: str) -> str:
     return c["args"][0]
 
 
-def _run_nightly(tmp_path, fail_on: str | None):
+def _run_nightly(tmp_path, fail_on: str | None, job: str = "futbol-nightly-refresh"):
     """Run the manifest's shell block with `python` replaced by a recorder."""
     fake = tmp_path / "python"
     log = tmp_path / "calls.log"
@@ -36,7 +36,7 @@ def _run_nightly(tmp_path, fail_on: str | None):
         "exit 0\n")
     fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
     env = {**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}", "FAIL_ON": fail_on or ""}
-    r = subprocess.run(["/bin/sh", "-c", _script("futbol-nightly-refresh")], env=env,
+    r = subprocess.run(["/bin/sh", "-c", _script(job)], env=env,
                        capture_output=True, text=True, cwd=ROOT)
     return r, log.read_text().splitlines() if log.exists() else []
 
@@ -73,3 +73,26 @@ def test_patched_container_names_match_manifest():
     for name, cj in _cronjobs().items():
         container = cj["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]["name"]
         assert pairs[name] == container, f"{name}: deploy.sh uses {pairs[name]!r}, manifest has {container!r}"
+
+
+def test_auto_slate_runs_every_league_when_nothing_fails(tmp_path):
+    r, calls = _run_nightly(tmp_path, None, job="futbol-auto-slate")
+    assert r.returncode == 0, r.stderr
+    assert len(calls) == 7                      # the freshness gate plus six slate steps
+    assert "wait_for_pipeline_success" in calls[0]
+
+
+def test_a_failing_nfl_slate_does_not_skip_the_bundesliga_slate(tmp_path):
+    """Found 2026-12-02: generate_nfl_slate failed daily (dead schedule URL) and, joined by &&, took the
+    Bundesliga slate down with it for five days."""
+    r, calls = _run_nightly(tmp_path, "generate_nfl_slate", job="futbol-auto-slate")
+    assert r.returncode != 0                    # the Job still reports failure
+    assert "STEP FAILED" in r.stderr and "generate_nfl_slate" in r.stderr
+    assert any("--league BUNDESLIGA" in c for c in calls)
+    assert len(calls) == 7                      # every step still ran
+
+
+def test_a_stale_ratings_gate_still_stops_every_slate(tmp_path):
+    r, calls = _run_nightly(tmp_path, "wait_for_pipeline_success", job="futbol-auto-slate")
+    assert r.returncode != 0
+    assert len(calls) == 1                      # nothing is slated on stale ratings
