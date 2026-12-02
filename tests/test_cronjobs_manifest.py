@@ -96,3 +96,35 @@ def test_a_stale_ratings_gate_still_stops_every_slate(tmp_path):
     r, calls = _run_nightly(tmp_path, "wait_for_pipeline_success", job="futbol-auto-slate")
     assert r.returncode != 0
     assert len(calls) == 1                      # nothing is slated on stale ratings
+
+
+# ---- futbol-auto-grade: grading must not depend on one sport's slate (found 2026-12-02) -----------------
+
+def test_auto_grade_gates_on_the_nightly_refresh_not_on_any_sport_slate():
+    """It used to wait for nfl_slate, so the NFL outage (11-28..12-01) blocked grading of every league for four
+    days. The real upstream dependency is ingestion, whose last step is compute_team_ratings."""
+    script = "\n".join(ln for ln in _script("futbol-auto-grade").splitlines() if not ln.strip().startswith("#"))
+    assert "nfl_slate" not in script and "nba_slate" not in script
+    assert "--job compute_team_ratings" in script
+
+
+def test_auto_grade_runs_when_everything_succeeds(tmp_path):
+    r, calls = _run_nightly(tmp_path, None, job="futbol-auto-grade")
+    assert r.returncode == 0, r.stderr
+    assert [c.split()[0].split("/")[-1] for c in calls] == [
+        "wait_for_pipeline_success.py", "auto_grade.py", "simulate_bankroll.py"]
+
+
+def test_a_timed_out_gate_still_grades_but_the_job_fails_loudly(tmp_path):
+    """auto_grade skips predictions whose stats are not ingested yet and retries them next run, so grading
+    early only delays. Grading must not be held hostage by the gate, but the failure must stay visible."""
+    r, calls = _run_nightly(tmp_path, "wait_for_pipeline_success", job="futbol-auto-grade")
+    assert r.returncode != 0
+    assert "STEP FAILED" in r.stderr and "wait_for_pipeline_success" in r.stderr
+    assert any("auto_grade.py" in c for c in calls) and any("simulate_bankroll.py" in c for c in calls)
+
+
+def test_a_failing_grader_does_not_skip_the_bankroll_simulation(tmp_path):
+    r, calls = _run_nightly(tmp_path, "auto_grade", job="futbol-auto-grade")
+    assert r.returncode != 0
+    assert any("simulate_bankroll.py" in c for c in calls)
