@@ -31,6 +31,8 @@ import nfl_data_py as nfl
 import pandas as pd
 import psycopg2
 
+from ingestion.nfl_schedule import import_schedules
+
 log = logging.getLogger("nfl_data")
 
 DSN = os.environ.get("FUTBOL_DSN", "host=futbol-db dbname=futbol user=futbol")
@@ -76,7 +78,7 @@ def backfill(season_start_year: int) -> int:
     than duplicating -- same pattern as backfill_primary() in
     api_football.py.
     """
-    df = nfl.import_schedules([season_start_year])
+    df = import_schedules([season_start_year])
     log.info("%d games for %d season from nflverse", len(df), season_start_year)
 
     conn = psycopg2.connect(DSN)
@@ -145,7 +147,7 @@ def _game_id_by_team_week(season_start_year: int) -> dict[tuple[int, str], str]:
     """weekly stats and snap counts carry (season, week, team), not
     game_id -- this bridges them to matches' external_ref, which IS
     keyed by game_id, via the schedule (the one dataset with both)."""
-    sched = nfl.import_schedules([season_start_year])
+    sched = import_schedules([season_start_year])
     lookup: dict[tuple[int, str], str] = {}
     for _, row in sched.iterrows():
         lookup[(int(row["week"]), row["home_team"])] = row["game_id"]
