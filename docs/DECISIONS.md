@@ -1035,9 +1035,30 @@ and 2026: Out 0 of 1,679 appear in the game's stats; Doubtful 0 of 233 (190 in 2
 understates real play, and our 2025 season is not in the table. This supports treating Doubtful like Out for this
 table's purposes; it is not a general play rate.
 
-**Not done:** the re-check in the props final pass (within 2h of kickoff), which is what actually closes the gap
-because slates lock three days out and Friday designations are not yet published then; storing exclusions as rows
-(they are logged in the slate output only); a lower-confidence flag for Questionable.
+**Not done (as of 2026-11-08):** the re-check in the props final pass (within 2h of kickoff), which is what actually
+closes the gap because slates lock three days out and Friday designations are not yet published then; storing
+exclusions as rows (they are logged in the slate output only); a lower-confidence flag for Questionable.
+
+**Update 2026-12-02: the re-check, built (branch `feat/nfl-injury-recheck`, not deployed).** There is no NFL "final
+pass" (`auto_final_pass.py` is soccer-only, and a soccer-style second forecast would be a new product), so the
+re-check is its own job: `scripts/recheck_nfl_injuries.py`, CronJob `futbol-nfl-injury-recheck` every 3 hours,
+logic in `src/predictions/injury_recheck.py`.
+- It re-reads the report and VOIDS still-ungraded player props of players now listed Out (and Doubtful, under the
+  same `DOUBTFUL_POLICY`) for the game's week, for scheduled games kicking off within 96 hours. The week comes from
+  the match's `external_ref` game id, the same source the slate uses.
+- A void is an append-only `prediction_grades` row (`grader_version` `nfl-injury-recheck-1.0`) whose `void_reason`
+  names the status, the week and our read time. Nothing is edited or deleted (ADR-002/008). Re-running is a no-op.
+  A voided prediction is not re-slated (a fixture regenerates only when it has no live prediction, and the slate's
+  gate keeps the player out anyway). A designation later reversed does not un-void: conservative by design.
+- Fails open like the slate gate: if the report cannot be read nothing is voided, and the run exits non-zero so the
+  gap is visible.
+- **Questionable is left in, unflagged** (owner decision pending): it never voids or flags anything. The 15% play rate
+  above is for the stats table, not a general rate.
+- **Measured, read-only, 2026-12-02:** of 4,915 NFL player props slated this season (weeks 2-13), 280 (5.7%) are
+  for players the final report lists Out or Doubtful for that week (269, 5.5%, under `keep`: a difference of 11
+  predictions). 232 of the 280 were voided anyway after the fact; 48 are still ungraded (17 in week 12, behind the
+  2026-11-28..12-01 grading outage). Limits: the retrospective uses the FINAL report, so it is an upper bound on
+  what a live re-check would have caught; it says nothing about how many were caught early.
 
 **Consequences:** Behaviour on a deploy is unchanged under the default (both statuses were already excluded); what
 changes is that the policy is explicit, reversible and time-stamped in the log.

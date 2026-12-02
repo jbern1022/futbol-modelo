@@ -128,3 +128,10 @@ def test_a_failing_grader_does_not_skip_the_bankroll_simulation(tmp_path):
     r, calls = _run_nightly(tmp_path, "auto_grade", job="futbol-auto-grade")
     assert r.returncode != 0
     assert any("simulate_bankroll.py" in c for c in calls)
+
+
+def test_nfl_injury_recheck_job_applies_and_is_patched_by_deploy_sh():
+    script = _script("futbol-nfl-injury-recheck")
+    assert "scripts/recheck_nfl_injuries.py" in script and "--apply" in script
+    deploy = open(os.path.join(ROOT, "ops", "deploy.sh")).read()
+    assert 'patch_cronjob "futbol-nfl-injury-recheck" "nfl-injury-recheck"' in deploy
