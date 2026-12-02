@@ -61,6 +61,7 @@ EXPECTED_JOBS = [
     "compute_team_ratings",
     "auto_slate:MLS", "auto_slate:EPL", "auto_slate:SERIE_A", "auto_slate:LA_LIGA",
     "nfl_slate:2026",
+    "nfl_injury_recheck:2026",   # every 3h (futbol-nfl-injury-recheck); season in the name, roll with nfl_slate
     "auto_grade",
     "simulate_bankroll",
     "odds:MLS", "odds:EPL", "odds:SERIE_A", "odds:LA_LIGA",

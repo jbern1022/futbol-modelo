@@ -43,3 +43,18 @@ def test_every_nightly_step_that_records_a_run_is_expected_by_the_health_check()
     runs and that shows in pipeline_runs should be watched, so a silent stop pages like the others."""
     from check_pipeline_health import EXPECTED_JOBS
     assert "refresh_team_fixtures" in EXPECTED_JOBS
+
+
+def test_nfl_injury_recheck_is_monitored_and_its_season_matches_the_cronjob():
+    """The re-check voids live predictions, so a silent stop must page like the slate does. Its job_name carries
+    the season (like nfl_slate), so the monitor and the CronJob's --season must roll over together."""
+    import os
+    import re
+    import yaml
+    from check_pipeline_health import EXPECTED_JOBS
+    root = os.path.join(os.path.dirname(__file__), "..")
+    docs = [d for d in yaml.safe_load_all(open(os.path.join(root, "k8s", "cronjobs.yaml"))) if d]
+    job = next(d for d in docs if d["metadata"]["name"] == "futbol-nfl-injury-recheck")
+    season = re.search(r"--season (\d{4})", job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+                       ["containers"][0]["args"][0]).group(1)
+    assert f"nfl_injury_recheck:{season}" in EXPECTED_JOBS
