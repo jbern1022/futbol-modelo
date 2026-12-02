@@ -34,6 +34,17 @@ WHERE l.code = %s AND s.label = %s AND t.api_football_id IS NOT NULL
 """
 
 
+UPSERT_SQL = """INSERT INTO futbol.team_fixtures
+     (team_id, api_fixture_id, kickoff_utc, competition, api_league_id, is_home, status_short,
+      opponent_api_team_id, opponent_name, api_venue_id, venue_name, venue_city)
+   VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+   ON CONFLICT (team_id, api_fixture_id) DO UPDATE SET
+     kickoff_utc = EXCLUDED.kickoff_utc, status_short = EXCLUDED.status_short,
+     opponent_api_team_id = EXCLUDED.opponent_api_team_id, opponent_name = EXCLUDED.opponent_name,
+     api_venue_id = EXCLUDED.api_venue_id, venue_name = EXCLUDED.venue_name,
+     venue_city = EXCLUDED.venue_city, fetched_at = now()"""
+
+
 def is_competitive(fx: dict) -> bool:
     return "friendl" not in (fx["league"].get("name") or "").lower()
 
@@ -71,16 +82,7 @@ def main() -> None:
             for team_id, api_team_id in teams:
                 fixtures = _get(session, "fixtures", {"team": api_team_id, "season": int(label[:4])})
                 rows = rows_for_team(team_id, api_team_id, fixtures)
-                cur.executemany(
-                    """INSERT INTO futbol.team_fixtures
-                         (team_id, api_fixture_id, kickoff_utc, competition, api_league_id, is_home, status_short,
-                          opponent_api_team_id, opponent_name, api_venue_id, venue_name, venue_city)
-                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                       ON CONFLICT (team_id, api_fixture_id) DO UPDATE SET
-                         kickoff_utc = EXCLUDED.kickoff_utc, status_short = EXCLUDED.status_short,
-                         opponent_api_team_id = EXCLUDED.opponent_api_team_id, opponent_name = EXCLUDED.opponent_name,
-                         api_venue_id = EXCLUDED.api_venue_id, venue_name = EXCLUDED.venue_name,
-                         venue_city = EXCLUDED.venue_city, fetched_at = now()""", rows)
+                cur.executemany(UPSERT_SQL, rows)
                 stored += len(rows)
             conn.commit()
             log.info("%s %s: %d teams, %d competitive fixtures", args.league, label, len(teams), stored)

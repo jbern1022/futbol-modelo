@@ -44,15 +44,18 @@ def _run_nightly(tmp_path, fail_on: str | None):
 def test_all_steps_run_and_exit_zero_when_nothing_fails(tmp_path):
     r, calls = _run_nightly(tmp_path, None)
     assert r.returncode == 0, r.stderr
-    assert len(calls) == 10
+    assert len(calls) == 11
     assert calls[-1].endswith("compute_team_ratings.py")
+    # fresh fixture statuses must land before the feature rebuild reads them
+    idx = {n: next(i for i, c in enumerate(calls) if n in c) for n in ("refresh_team_fixtures", "rebuild_features")}
+    assert idx["refresh_team_fixtures"] < idx["rebuild_features"]
 
 
 def test_one_failing_league_does_not_stop_later_steps(tmp_path):
     r, calls = _run_nightly(tmp_path, "--league EPL")
     assert r.returncode != 0                      # the Job still reports failure
     assert "STEP FAILED" in r.stderr and "EPL" in r.stderr
-    assert len(calls) == 10                       # every step still ran
+    assert len(calls) == 11                       # every step still ran
     assert any("rebuild_features" in c for c in calls)
     assert any("compute_team_ratings" in c for c in calls)
     assert any("--league LA_LIGA" in c for c in calls)
