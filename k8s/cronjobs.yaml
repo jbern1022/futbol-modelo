@@ -85,6 +85,7 @@ spec:
                 step python -m ingestion.nfl_data backfill-players --season 2026
                 step python -m ingestion.nba_data backfill --season 2026-27
                 step python -m ingestion.nba_data backfill-players --season 2026-27 --days-back 3
+                step python scripts/refresh_team_fixtures.py
                 step python scripts/rebuild_features.py
                 step python scripts/compute_team_ratings.py
                 exit $failed
