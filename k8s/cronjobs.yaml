@@ -35,8 +35,8 @@
 # futbol-auto-slate and futbol-auto-grade each open with
 # scripts/wait_for_pipeline_success.py, blocking on the upstream
 # CronJob's actual last pipeline_runs success (compute_team_ratings for
-# nightly-refresh, nfl_slate:<season> for auto-slate -- the last step of
-# auto-slate's chain since NBA slates stopped, 2026-10-03) instead of just
+# nightly-refresh for both auto-slate and auto-grade; auto-grade used to
+# wait on nfl_slate and was decoupled from it 2026-12-02) instead of just
 # trusting the 15-minute schedule gap -- replaces a timing assumption
 # with a real dependency check; times out loud (non-zero exit + ntfy)
 # rather than silently running against stale/partial upstream data.
@@ -238,9 +238,17 @@ spec:
             command: ["/bin/sh", "-c"]
             args:
               - |
-                python scripts/wait_for_pipeline_success.py --job-prefix nfl_slate: --within-minutes 180 --timeout-minutes 45 &&
-                python scripts/auto_grade.py &&
-                python scripts/simulate_bankroll.py
+                # Gate on the real upstream dependency (ingestion finishing: compute_team_ratings is the last step
+                # of the nightly refresh), NOT on any one sport's slate. It used to wait for nfl_slate, so the NFL
+                # outage of 2026-11-28..12-01 blocked grading of every league for four days. auto_grade skips
+                # predictions whose stats are not ingested yet and retries them next run, so grading early only
+                # delays: a timed-out gate must not stop grading, but must keep the Job failed (and ntfy fires).
+                failed=0
+                step() { "$@" || { echo "STEP FAILED ($?): $*" >&2; failed=1; }; }
+                step python scripts/wait_for_pipeline_success.py --job compute_team_ratings --within-minutes 180 --timeout-minutes 45
+                step python scripts/auto_grade.py
+                step python scripts/simulate_bankroll.py
+                exit $failed
             # pgBouncer rollout, 4th consumer (2026-09-22). See
             # k8s/pgbouncer.yaml for the futbol_canary auth design.
             env:
