@@ -36,3 +36,10 @@ def test_order_is_preserved():
 def test_every_gated_league_has_expected_jobs():
     for league in GATED_LEAGUES:
         assert any(j.endswith(f":{league}") for j in EXPECTED_JOBS)
+
+
+def test_every_nightly_step_that_records_a_run_is_expected_by_the_health_check():
+    """refresh_team_fixtures ran nightly for a day with no monitor on it. Any `track_run` step the nightly chain
+    runs and that shows in pipeline_runs should be watched, so a silent stop pages like the others."""
+    from check_pipeline_health import EXPECTED_JOBS
+    assert "refresh_team_fixtures" in EXPECTED_JOBS

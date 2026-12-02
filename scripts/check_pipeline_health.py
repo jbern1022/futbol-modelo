@@ -56,6 +56,7 @@ DSN = os.environ.get("FUTBOL_DSN", "host=futbol-db dbname=futbol user=futbol")
 # as permanently stale instead of raising a real alert.
 EXPECTED_JOBS = [
     "nightly_refresh:MLS", "nightly_refresh:EPL", "nightly_refresh:SERIE_A", "nightly_refresh:LA_LIGA",
+    "refresh_team_fixtures",   # nightly step since 2026-12-02; verified live (4,548 rows) before being expected
     "rebuild_features",
     "compute_team_ratings",
     "auto_slate:MLS", "auto_slate:EPL", "auto_slate:SERIE_A", "auto_slate:LA_LIGA",
