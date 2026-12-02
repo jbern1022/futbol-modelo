@@ -11,6 +11,45 @@ steps:
     when:
       event: [push, pull_request]
 
+  # Security gates. All three run in parallel with `test` (no depends_on) and only read the checked-out files.
+  #
+  # bandit: static analysis of our own code. Medium+ severity and confidence only, against a BASELINE
+  # (.bandit-baseline.json) of the 25 findings reviewed on 2026-12-02 (22 B608 f-string SQL built from fixed
+  # allowlists with every value parameterized, incl. the Petey filter compiler; 3 B108 hard-coded temp paths).
+  # The gate therefore fails only on NEW findings. To accept a reviewed new one, regenerate the baseline:
+  #   bandit -q -r src scripts api -ll -ii -f json -o .bandit-baseline.json
+  bandit:
+    image: python:3.12-slim
+    commands:
+      - pip install -q bandit
+      - bandit -q -r src scripts api -ll -ii -b .bandit-baseline.json
+    when:
+      event: [push, pull_request]
+
+  # gitleaks: secrets in the checked-out tree (config and its one allowlisted path: .gitleaks.toml). Pinned so a
+  # new ruleset cannot turn CI red by itself. History is not scanned: two early credentials are in history and
+  # were rotated (see CLAUDE.md), which a history scan would flag forever.
+  gitleaks:
+    image: zricethezav/gitleaks:v8.30.1
+    commands:
+      - gitleaks dir . --no-banner --redact --config .gitleaks.toml
+    when:
+      event: [push, pull_request]
+
+  # pip-audit: known vulnerabilities in the pinned dependencies (full tree for core+api; the NFL pins conflict
+  # with core by design so they are checked on their own, direct pins only). NON-BLOCKING (failure: ignore): an
+  # advisory published tomorrow would otherwise turn every unrelated push red. A failed step here is the
+  # signal to bump a pin; Renovate opens those PRs.
+  dependency-audit:
+    image: python:3.12-slim
+    failure: ignore
+    commands:
+      - pip install -q pip-audit
+      - pip-audit -r requirements.txt -r requirements-api.txt
+      - pip-audit -r requirements-nfl.txt --no-deps --disable-pip
+    when:
+      event: [push, pull_request]
+
   # Main-only image build, pushed to the same registry ops/deploy.sh uses. CI does NOT deploy:
   # the cluster only changes when ops/deploy.sh is run (see CLAUDE.md). Needs the Woodpecker
   # secrets registry_user / registry_pass (Gitea token with package write).
@@ -23,4 +62,4 @@ steps:
       username: { from_secret: registry_user }
       password: { from_secret: registry_pass }
     when: { branch: main, event: push }
-    depends_on: [test]
+    depends_on: [test, bandit, gitleaks]   # never publish an image that failed a blocking security gate
