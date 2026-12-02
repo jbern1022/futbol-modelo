@@ -1052,13 +1052,17 @@ logic in `src/predictions/injury_recheck.py`.
   gate keeps the player out anyway). A designation later reversed does not un-void: conservative by design.
 - Fails open like the slate gate: if the report cannot be read nothing is voided, and the run exits non-zero so the
   gap is visible.
-- **Questionable is left in, unflagged** (owner decision pending): it never voids or flags anything. The 15% play rate
+- **Questionable is left in, unflagged** (owner decision 2026-12-02: "leave them in"): it never voids or flags anything. The 15% play rate
   above is for the stats table, not a general rate.
 - **Measured, read-only, 2026-12-02:** of 4,915 NFL player props slated this season (weeks 2-13), 280 (5.7%) are
   for players the final report lists Out or Doubtful for that week (269, 5.5%, under `keep`: a difference of 11
   predictions). 232 of the 280 were voided anyway after the fact; 48 are still ungraded (17 in week 12, behind the
   2026-11-28..12-01 grading outage). Limits: the retrospective uses the FINAL report, so it is an upper bound on
   what a live re-check would have caught; it says nothing about how many were caught early.
+- **Production dry run, 2026-12-02 04:50Z (read-only, wrote nothing):** 18 slated player props checked (the Week 13
+  game `2026_13_KC_LA`), 0 to void, because nflverse had no Week 13 rows yet (report weeks present: through 12).
+  So the live path has not yet been exercised on a real hit; the throwaway-DB tests and the retrospective are the
+  evidence until a week with designations is re-run.
 
 **Consequences:** Behaviour on a deploy is unchanged under the default (both statuses were already excluded); what
 changes is that the policy is explicit, reversible and time-stamped in the log.
