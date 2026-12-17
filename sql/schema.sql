@@ -1,5 +1,5 @@
 -- =============================================================
--- Bernal Labs :: futbol-modelo — Postgres schema v1
+-- Bernal Field Works :: futbol-modelo — Postgres schema v1
 -- Leagues covered at launch: Premier League, Serie A
 -- International module (World Cup) reuses same tables via league dimension
 -- =============================================================
